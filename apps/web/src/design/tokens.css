@@ -1,0 +1,89 @@
+/*
+ * Direction Γ, "Χάρτινο θέατρο". Every colour, shadow and duration in the app
+ * comes from here. Values are taken from the approved boards in
+ * docs/handoff/design.
+ */
+:root {
+  /* ink and paper */
+  --ink: #263247;
+  --ink-soft: #4b4234;
+  --ink-muted: #6a5f4e;
+  --paper: #fffdf8;
+  --white: #fff;
+  --paper-edge-1: #d9cdb8;
+  --paper-edge-2: #eae0ce;
+  --paper-edge-3: #cfc2ab;
+  --desk-light: #f3ebdc;
+  --desk: #e7dcc9;
+
+  /* cut paper */
+  --green: #3e6b57;
+  --green-deep: #2e5243;
+  --yellow: #f2bd3c;
+  --yellow-edge-1: #d49f22;
+  --yellow-edge-2: #e3b02e;
+  --terracotta: #c95f45;
+  --terracotta-deep: #a84c36;
+  --kraft: #d8b88a;
+  --kraft-edge-1: #bf9d6c;
+  --kraft-edge-2: #cbaa7a;
+  --kraft-pin: #8a6b3f;
+  --blue: #4f8fa3;
+  --card-idle: #efe4ce;
+  --card-idle-edge: #d6c8ae;
+  --tray: #ddd0ba;
+  --slot: #d9ccb5;
+  --well: #efe7d6;
+  --note: #fbf1d2;
+  --note-edge: #e3d4a6;
+  --clip: #6f7b88;
+
+  /* shadows: paper has a thickness (the stacked edges) and a height above the desk */
+  --shade: 60, 45, 25;
+  --paper-edges: 0 1px 0 var(--paper-edge-1), 0 3px 0 var(--paper-edge-2), 0 4px 0 var(--paper-edge-3);
+  --shadow-card: var(--paper-edges), 0 8px 10px rgba(var(--shade), 0.22);
+  --shadow-card-loose: var(--paper-edges), 0 12px 16px rgba(var(--shade), 0.26);
+  --shadow-card-pressed: var(--paper-edges), 0 4px 5px rgba(var(--shade), 0.2);
+  --shadow-frame: var(--paper-edges), 0 18px 26px rgba(var(--shade), 0.22);
+  --shadow-flat: 0 1px 0 var(--paper-edge-1), 0 2px 3px rgba(var(--shade), 0.12);
+  --shadow-chip: 0 1px 0 var(--paper-edge-1), 0 6px 10px rgba(var(--shade), 0.18);
+  --shadow-green: 0 2px 0 var(--green-deep), 0 10px 14px rgba(var(--shade), 0.26);
+  --shadow-green-pressed: 0 1px 0 var(--green-deep), 0 4px 6px rgba(var(--shade), 0.24);
+  --shadow-terracotta: 0 2px 0 var(--terracotta-deep), 0 10px 14px rgba(var(--shade), 0.28);
+  --shadow-terracotta-pressed: 0 1px 0 var(--terracotta-deep), 0 4px 6px rgba(var(--shade), 0.26);
+  --shadow-bank: 0 2px 0 var(--green-deep), 0 10px 14px rgba(var(--shade), 0.24);
+  --shadow-plank-ahead: 0 1px 0 var(--card-idle-edge), 0 4px 6px rgba(var(--shade), 0.12);
+  --shadow-plank-crossed: 0 1px 0 var(--kraft-edge-1), 0 2px 0 var(--kraft-edge-2), 0 6px 8px rgba(var(--shade), 0.2);
+  --shadow-plank-current: 0 1px 0 var(--yellow-edge-1), 0 2px 0 var(--yellow-edge-2), 0 12px 14px rgba(var(--shade), 0.28);
+  --shadow-tray: inset 0 4px 8px rgba(var(--shade), 0.26), inset 0 -1px 0 rgba(255, 255, 255, 0.55);
+  --shadow-slot: inset 0 4px 8px rgba(var(--shade), 0.3), inset 0 -1px 0 rgba(255, 255, 255, 0.55);
+  --shadow-well: inset 0 2px 4px rgba(var(--shade), 0.18);
+  --shadow-picture: inset 0 5px 10px rgba(38, 50, 71, 0.32);
+
+  /* type */
+  --font-ui: 'Manrope Variable', 'Noto Sans', system-ui, sans-serif;
+  --font-lesson: 'Didact Gothic', var(--font-ui);
+
+  /*
+   * Motion. Things move only because the child touched them, slowly, once.
+   * The child's motion level sets the duration; "still" means no movement at
+   * all, and so does the system's reduced-motion setting.
+   */
+  --motion: 420ms;
+  --motion-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+:root[data-motion='normal'] {
+  --motion: 240ms;
+}
+
+:root[data-motion='still'] {
+  --motion: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  :root[data-motion] {
+    --motion: 0ms;
+  }
+}

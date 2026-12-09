@@ -1,0 +1,154 @@
+.bridge {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  height: 152px;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item,
+.bank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.item {
+  width: 100px;
+}
+
+.bank {
+  width: 70px;
+}
+
+.bankArrived {
+  width: 116px;
+}
+
+.bank[aria-current] .bankBlock {
+  align-self: center;
+}
+
+.bankBlock {
+  width: 100%;
+  height: 70px;
+  background: var(--green);
+  box-shadow: var(--shadow-bank);
+}
+
+.bankStart {
+  border-radius: 12px 6px 6px 12px;
+}
+
+.bankEnd {
+  border-radius: 6px 12px 12px 6px;
+}
+
+.walker {
+  position: relative;
+  z-index: 1;
+  margin-bottom: -12px;
+}
+
+.flag {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  margin-bottom: -8px;
+  filter: drop-shadow(0 3px 2.5px rgba(var(--shade), 0.32));
+}
+
+.plank {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100px;
+  height: 58px;
+  border-radius: 6px;
+}
+
+.ahead {
+  background: var(--card-idle);
+  color: var(--ink-muted);
+  box-shadow: var(--shadow-plank-ahead);
+}
+
+.crossed {
+  background: var(--kraft);
+  color: var(--ink);
+  box-shadow: var(--shadow-plank-crossed);
+}
+
+/* The two pins that hold a crossed plank down. */
+.crossed::before,
+.crossed::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--kraft-pin);
+}
+
+.crossed::before {
+  left: 8px;
+}
+
+.crossed::after {
+  right: 8px;
+}
+
+.current {
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: var(--shadow-plank-current);
+  transform: translateY(-4px);
+}
+
+.steps {
+  display: flex;
+  gap: 4px;
+}
+
+.step {
+  width: 18px;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.step-done {
+  background: var(--ink);
+}
+
+.step-current {
+  background: var(--terracotta);
+}
+
+.step-ahead {
+  background: var(--paper);
+}
+
+.label {
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.item[data-state='current'] .label {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.noLabel {
+  height: 19px;
+}

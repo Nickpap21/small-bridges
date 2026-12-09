@@ -1,0 +1,22 @@
+.tray {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 24px 30px 28px;
+  border-radius: 18px;
+  background: var(--tray);
+  box-shadow: var(--shadow-tray);
+}
+
+.slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 190px;
+  height: 150px;
+  border-radius: 14px;
+  background: var(--slot);
+  box-shadow: var(--shadow-slot);
+}

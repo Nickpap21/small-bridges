@@ -1,0 +1,74 @@
+.title {
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+.lesson {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lessonRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lessonText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.syllables {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.book {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.interest {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 16px;
+}
+
+.link {
+  margin: -12px -8px;
+  padding: 12px 8px;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.bottom {
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+.desk {
+  min-height: 100%;
+  display: flex;
+  background: radial-gradient(520px 520px at 30% 0%, var(--desk-light) 0%, var(--desk) 80%);
+}
+
+.soon {
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}

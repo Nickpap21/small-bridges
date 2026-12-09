@@ -1,0 +1,23 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--desk);
+}
+
+.width {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.canvas {
+  flex-shrink: 0;
+}
+
+.width .canvas {
+  transform-origin: 0 0;
+}
