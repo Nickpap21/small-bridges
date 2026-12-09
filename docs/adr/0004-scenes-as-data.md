@@ -1,6 +1,6 @@
 # 0004 · Pictures are validated data drawn by the app
 
-**Status:** Accepted (2026-12-09)
+**Status:** Accepted (2026-12-09). The canvas size is corrected in [0010](0010-milestone-0-corrections.md).
 
 ## Context
 

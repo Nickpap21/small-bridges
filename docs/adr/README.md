@@ -15,3 +15,4 @@ Format: **Status** (Proposed · Accepted · Superseded by NNNN), **Context**, **
 | [0007](0007-childrens-data.md) | Children's data: minimum, EU, no third parties, export and deletion | Accepted, details Proposed |
 | [0008](0008-curriculum-format.md) | Curriculum as a spreadsheet-shaped format with a validator | Proposed |
 | [0009](0009-school-book.md) | The school book is referenced, never embedded | Accepted |
+| [0010](0010-milestone-0-corrections.md) | What building Milestone 0 corrected in 0002 and 0004, and four small decisions | Accepted |

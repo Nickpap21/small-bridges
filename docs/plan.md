@@ -1,11 +1,12 @@
 # Plan
 
-Status: **waiting for answers** to the open questions at the end. No product code is written until they are answered.
+Status: **Milestone 0 built**, waiting for review. The open questions at the end were answered with "the defaults are fine" on 2026-12-09, so each one now stands as its stated default.
 
 ## Where things stand
 
 - `docs/handoff/` was not in the repository. It has been rebuilt from the two source artifacts (see `docs/handoff/README.md`). All 19 child boards, 9 parent boards, the A4 worksheet and the prototype have been read in full.
-- Stack versions were checked on 2026-12-09 (ADR 0002). Nothing is installed yet.
+- Stack versions were checked on 2026-12-09 (ADR 0002) and again at install time (ADR 0010).
+- Milestone 0 is on the branch `milestone/0-foundations`: the component gallery, the start screen, the parent's notebook shell, the scene renderer, the API health endpoints, Docker Compose and CI.
 
 ## What the design settles
 
@@ -83,7 +84,7 @@ The suggested list is kept, with three changes: Milestone 1 is split in two beca
 - Self-hosted fonts. Translation files with the Greek text from the boards.
 - Scene renderer and validator with the παπί scene hand-authored as data; lesson-object catalogue with the duck.
 - Docker Compose: web, api, PostgreSQL. API has a health endpoint only.
-- First preview deploy.
+- First preview deploy. **Not done:** no EU host is named yet (question 3), so this milestone is shown with screenshots and a recording, and Compose is checked in CI.
 
 ### 1a · παπί, first half
 **You can open:** Αρχή → Βλέπω → Ακούω → Λύνω (all three steps, wrong-answer state, "the word is made") → Γράφω (finger and cards), on a tablet, offline, no account.

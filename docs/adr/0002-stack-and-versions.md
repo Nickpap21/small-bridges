@@ -1,6 +1,6 @@
 # 0002 · Stack, versions checked 2026-12-09, and four deviations
 
-**Status:** Accepted (2026-12-09). Versions are re-checked at install time in Milestone 0.
+**Status:** Accepted (2026-12-09). Versions were re-checked at install time in Milestone 0; what changed is in [0010](0010-milestone-0-corrections.md).
 
 ## Context
 
