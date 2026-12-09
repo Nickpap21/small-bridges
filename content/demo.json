@@ -1,0 +1,37 @@
+{
+  "child": {
+    "name": {
+      "nominative": "Γιάννης",
+      "vocative": "Γιάννη",
+      "genitive": "Γιάννη"
+    },
+    "token": {
+      "shape": "triangle",
+      "colour": "green"
+    }
+  },
+  "lesson": {
+    "id": "papi",
+    "word": "παπί",
+    "article": "το",
+    "syllables": [
+      "πα",
+      "πί"
+    ],
+    "otherWords": [
+      "πίτα",
+      "πανί"
+    ],
+    "extraSyllable": "τα",
+    "object": "duck",
+    "book": "Γλώσσα Α΄",
+    "unit": "Πού είναι ο Άρης;"
+  },
+  "note": {
+    "date": "2026-12-08",
+    "today": "Διαβάσαμε «πα» και «πί» και γράψαμε τη λέξη «παπί».",
+    "liked": "να βρίσκει το παπί στις εικόνες του βιβλίου.",
+    "needsHelp": "για να ενώσει τις δύο συλλαβές.",
+    "interest": "το δελτίο καιρού"
+  }
+}

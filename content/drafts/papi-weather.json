@@ -1,0 +1,48 @@
+{
+  "lesson": "papi",
+  "interest": "weather",
+  "word": "παπί",
+  "object": "duck",
+  "sentence": "Το παπί κρατά μια ομπρέλα.",
+  "caption": { "tag": "ΚΑΙΡΟΣ", "text": "Σήμερα στη λίμνη: βροχή και ένα παπί!" },
+  "description": "Βρέχει στη λίμνη. Το παπί κρατά μια κόκκινη ομπρέλα.",
+  "scene": {
+    "background": "sky",
+    "objects": [
+      { "word": null, "shapes": [{ "t": "circle", "cx": 140, "cy": 524, "r": 300, "fill": "sage" }] },
+      {
+        "word": null,
+        "shapes": [
+          { "t": "ellipse", "cx": 452, "cy": 412, "rx": 300, "ry": 72, "fill": "blue" },
+          { "t": "rect", "x": 220, "y": 428, "w": 68, "h": 10, "rx": 5, "fill": "mist" },
+          { "t": "rect", "x": 540, "y": 444, "w": 80, "h": 10, "rx": 5, "fill": "mist" },
+          { "t": "rect", "x": 608, "y": 400, "w": 52, "h": 10, "rx": 5, "fill": "mist" }
+        ]
+      },
+      {
+        "word": "σύννεφο",
+        "shapes": [{ "t": "path", "d": "M500 152H668a40 40 0 0 0 8-78a60 60 0 0 0-112-20a48 48 0 0 0-64 98z", "fill": "paper", "stroke": null, "sw": 0 }]
+      },
+      {
+        "word": null,
+        "shapes": [
+          {
+            "t": "path",
+            "d": "M514.8 182.8L505.2 209.2M566.8 190.8L557.2 217.2M618.8 182.8L609.2 209.2M538.8 238.8L529.2 265.2M594.8 242.8L585.2 269.2",
+            "fill": null,
+            "stroke": "blue",
+            "sw": 12
+          }
+        ]
+      },
+      {
+        "word": "ομπρέλα",
+        "shapes": [
+          { "t": "rect", "x": 396, "y": 260, "w": 8, "h": 84, "rx": 4, "fill": "ink" },
+          { "t": "path", "d": "M300 264a100 100 0 0 1 200 0z", "fill": "terracotta", "stroke": null, "sw": 0 }
+        ]
+      }
+    ],
+    "lessonObject": { "x": 310.2, "y": 265.8, "w": 223 }
+  }
+}

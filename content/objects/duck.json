@@ -1,0 +1,13 @@
+{
+  "id": "duck",
+  "viewBox": [-6, 6, 136, 100],
+  "description": "a yellow duck facing right",
+  "shapes": [
+    { "t": "path", "d": "M6 42L30 58L12 70Z", "fill": "yellow", "stroke": null, "sw": 0 },
+    { "t": "ellipse", "cx": 52, "cy": 68, "rx": 40, "ry": 24, "fill": "yellow" },
+    { "t": "circle", "cx": 84, "cy": 36, "r": 20, "fill": "yellow" },
+    { "t": "path", "d": "M101 29L120 38L101 45Z", "fill": "terracotta", "stroke": null, "sw": 0 },
+    { "t": "circle", "cx": 90, "cy": 31, "r": 3.2, "fill": "ink" },
+    { "t": "path", "d": "M32 66a20 14 0 0 0 40 0z", "fill": "yellowDeep", "stroke": null, "sw": 0 }
+  ]
+}
