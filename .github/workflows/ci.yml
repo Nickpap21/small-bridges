@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, types, unit and end-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - name: Install the browser for end-to-end tests
+        run: pnpm --filter @small-bridges/web exec playwright install --with-deps chromium
+      - run: pnpm e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7
+
+  compose:
+    name: Docker Compose starts and answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env
+      - run: docker compose up --build --detach --wait --wait-timeout 180
+      - name: The API is up and reaches the database
+        run: |
+          curl --fail --silent --show-error http://localhost:8080/api/health | grep '"ok"'
+          curl --fail --silent --show-error http://localhost:8080/api/ready | grep '"ready"'
+      - name: The app is served, in Greek, with a policy that blocks third parties
+        run: |
+          curl --fail --silent --show-error http://localhost:8080/ | grep 'lang="el"'
+          curl --fail --silent --show-error http://localhost:8080/gonios/paidi | grep 'lang="el"'
+          curl --fail --silent --head http://localhost:8080/ | grep -i "content-security-policy: default-src 'self'"
+      - if: failure()
+        run: docker compose logs --no-color
+      - if: always()
+        run: docker compose down --volumes
