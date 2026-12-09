@@ -1,0 +1,427 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-08T15:10:00Z"
+  },
+  "title": "Μικρές Γέφυρες · Τρεις κατευθύνσεις",
+  "launch": {
+    "view": "canvas",
+    "page": "paidi"
+  },
+  "pages": [
+    {
+      "id": "kateuthynseis",
+      "name": "Κατευθύνσεις"
+    },
+    {
+      "id": "paidi",
+      "name": "Γ · Παιδί"
+    },
+    {
+      "id": "gonios",
+      "name": "Γ · Γονιός"
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1180,
+      "h": 820,
+      "title": "Α · Παιδί · Λύνω"
+    },
+    "A-Gonios.dc.html": {
+      "x": 1260,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Α · Γονιός · Τετράδιο"
+    },
+    "B-Paidi.dc.html": {
+      "x": 0,
+      "y": 1300,
+      "w": 1180,
+      "h": 820,
+      "title": "Β · Παιδί · Λύνω"
+    },
+    "B-Gonios.dc.html": {
+      "x": 1260,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "Β · Γονιός · Τετράδιο"
+    },
+    "C-Paidi.dc.html": {
+      "x": 0,
+      "y": 2600,
+      "w": 1180,
+      "h": 820,
+      "title": "Γ · Παιδί · Λύνω"
+    },
+    "C-Gonios.dc.html": {
+      "x": 1260,
+      "y": 2600,
+      "w": 390,
+      "h": 844,
+      "title": "Γ · Γονιός · Τετράδιο"
+    },
+    "G-P00-Arxi.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1180,
+      "h": 820,
+      "title": "0 · Αρχή",
+      "page": "paidi"
+    },
+    "G-P01-Vlepo.dc.html": {
+      "x": 1260,
+      "y": 0,
+      "w": 1180,
+      "h": 820,
+      "title": "1 · Βλέπω",
+      "page": "paidi"
+    },
+    "G-P02-Akouo.dc.html": {
+      "x": 2520,
+      "y": 0,
+      "w": 1180,
+      "h": 820,
+      "title": "2 · Ακούω",
+      "page": "paidi"
+    },
+    "G-P03a-Vrisko.dc.html": {
+      "x": 0,
+      "y": 1300,
+      "w": 1180,
+      "h": 820,
+      "title": "3.1 · Λύνω · Βρίσκω τη λέξη",
+      "page": "paidi"
+    },
+    "G-P03b-Lathos.dc.html": {
+      "x": 1260,
+      "y": 1300,
+      "w": 1180,
+      "h": 820,
+      "title": "3.1 · Λύνω · Μετά από λάθος επιλογή",
+      "page": "paidi"
+    },
+    "G-P03c-Enono.dc.html": {
+      "x": 2520,
+      "y": 1300,
+      "w": 1180,
+      "h": 820,
+      "title": "3.2 · Λύνω · Ενώνω συλλαβές",
+      "page": "paidi"
+    },
+    "G-P03d-Grammata.dc.html": {
+      "x": 3780,
+      "y": 1300,
+      "w": 1180,
+      "h": 820,
+      "title": "3.3 · Λύνω · Γράμματα στη σειρά",
+      "page": "paidi"
+    },
+    "G-P03e-Egine.dc.html": {
+      "x": 5040,
+      "y": 1300,
+      "w": 1180,
+      "h": 820,
+      "title": "3 · Λύνω · Η λέξη έγινε",
+      "page": "paidi"
+    },
+    "G-P04a-Daxtylo.dc.html": {
+      "x": 0,
+      "y": 2600,
+      "w": 1180,
+      "h": 820,
+      "title": "4 · Γράφω · Με το δάχτυλο",
+      "page": "paidi"
+    },
+    "G-P04b-Kartes.dc.html": {
+      "x": 1260,
+      "y": 2600,
+      "w": 1180,
+      "h": 820,
+      "title": "4 · Γράφω · Με κάρτες",
+      "page": "paidi"
+    },
+    "G-P05a-Dialego.dc.html": {
+      "x": 0,
+      "y": 3900,
+      "w": 1180,
+      "h": 820,
+      "title": "5 · Φτιάχνω · Διαλέγω",
+      "page": "paidi"
+    },
+    "G-P05b-Zografiki.dc.html": {
+      "x": 1260,
+      "y": 3900,
+      "w": 1180,
+      "h": 820,
+      "title": "5 · Φτιάχνω · Ζωγραφική",
+      "page": "paidi"
+    },
+    "G-P05c-Pazl.dc.html": {
+      "x": 2520,
+      "y": 3900,
+      "w": 1180,
+      "h": 820,
+      "title": "5 · Φτιάχνω · Παζλ",
+      "page": "paidi"
+    },
+    "G-P05d-Tragoudi.dc.html": {
+      "x": 3780,
+      "y": 3900,
+      "w": 1180,
+      "h": 820,
+      "title": "5 · Φτιάχνω · Τραγούδι",
+      "page": "paidi"
+    },
+    "G-P06a-Vivlio.dc.html": {
+      "x": 0,
+      "y": 5200,
+      "w": 1180,
+      "h": 820,
+      "title": "6 · Διαβάζω · Ακούω το βιβλίο",
+      "page": "paidi"
+    },
+    "G-P06b-Mazi.dc.html": {
+      "x": 1260,
+      "y": 5200,
+      "w": 1180,
+      "h": 820,
+      "title": "6 · Διαβάζω · Διαβάζουμε μαζί",
+      "page": "paidi"
+    },
+    "G-P07-Paizo.dc.html": {
+      "x": 2520,
+      "y": 5200,
+      "w": 1180,
+      "h": 820,
+      "title": "7 · Παίζω",
+      "page": "paidi"
+    },
+    "G-P08-Deixno.dc.html": {
+      "x": 0,
+      "y": 6500,
+      "w": 1180,
+      "h": 820,
+      "title": "8 · Δείχνω",
+      "page": "paidi"
+    },
+    "G-P09-Telos.dc.html": {
+      "x": 1260,
+      "y": 6500,
+      "w": 1180,
+      "h": 820,
+      "title": "Τέλος",
+      "page": "paidi"
+    },
+    "G-G01-Tetradio.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "1 · Τετράδιο",
+      "page": "gonios"
+    },
+    "G-G02-Mathimata.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "2 · Μαθήματα",
+      "page": "gonios"
+    },
+    "G-G03-Endiaferon.dc.html": {
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "3 · Τι αγαπά",
+      "page": "gonios"
+    },
+    "G-G04-Proepiskopisi.dc.html": {
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "4 · Προεπισκόπηση",
+      "page": "gonios"
+    },
+    "G-G05-Selida.dc.html": {
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "5 · Σελίδα βιβλίου",
+      "page": "gonios"
+    },
+    "G-G06-Etoimo.dc.html": {
+      "x": 2350,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "6 · Έτοιμο",
+      "page": "gonios"
+    },
+    "G-G07-Paidi.dc.html": {
+      "x": 0,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "7 · Το παιδί",
+      "page": "gonios"
+    },
+    "G-G08-Foni.dc.html": {
+      "x": 470,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "8 · Η φωνή σου",
+      "page": "gonios"
+    },
+    "G-G09-Meta.dc.html": {
+      "x": 940,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "9 · Μετά το μάθημα",
+      "page": "gonios"
+    },
+    "G-Fyllo.dc.html": {
+      "x": 1410,
+      "y": 1300,
+      "w": 794,
+      "h": 1123,
+      "title": "Φύλλο εργασίας · Α4",
+      "page": "gonios"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "A-Gonios.dc.html",
+    "B-Paidi.dc.html",
+    "B-Gonios.dc.html",
+    "C-Paidi.dc.html",
+    "C-Gonios.dc.html",
+    "G-P00-Arxi.dc.html",
+    "G-P01-Vlepo.dc.html",
+    "G-P02-Akouo.dc.html",
+    "G-P03a-Vrisko.dc.html",
+    "G-P03b-Lathos.dc.html",
+    "G-P03c-Enono.dc.html",
+    "G-P03d-Grammata.dc.html",
+    "G-P03e-Egine.dc.html",
+    "G-P04a-Daxtylo.dc.html",
+    "G-P04b-Kartes.dc.html",
+    "G-P05a-Dialego.dc.html",
+    "G-P05b-Zografiki.dc.html",
+    "G-P05c-Pazl.dc.html",
+    "G-P05d-Tragoudi.dc.html",
+    "G-P06a-Vivlio.dc.html",
+    "G-P06b-Mazi.dc.html",
+    "G-P07-Paizo.dc.html",
+    "G-P08-Deixno.dc.html",
+    "G-P09-Telos.dc.html",
+    "G-G01-Tetradio.dc.html",
+    "G-G02-Mathimata.dc.html",
+    "G-G03-Endiaferon.dc.html",
+    "G-G04-Proepiskopisi.dc.html",
+    "G-G05-Selida.dc.html",
+    "G-G06-Etoimo.dc.html",
+    "G-G07-Paidi.dc.html",
+    "G-G08-Foni.dc.html",
+    "G-G09-Meta.dc.html",
+    "G-Fyllo.dc.html"
+  ],
+  "notes": {
+    "dirA": {
+      "x": 0,
+      "y": -300,
+      "text": "Α · Ψαλίδι",
+      "kind": "title1",
+      "maxW": 1650
+    },
+    "dirB": {
+      "x": 0,
+      "y": 1000,
+      "text": "Β · Το πρώτο τετράδιο",
+      "kind": "title1",
+      "maxW": 1650
+    },
+    "dirC": {
+      "x": 0,
+      "y": 2300,
+      "text": "Γ · Χάρτινο θέατρο",
+      "kind": "title1",
+      "maxW": 1650
+    },
+    "p1": {
+      "x": 0,
+      "y": -300,
+      "text": "Αρχή · 1 Βλέπω · 2 Ακούω",
+      "kind": "title1",
+      "maxW": 3700,
+      "page": "paidi"
+    },
+    "p2": {
+      "x": 0,
+      "y": 1000,
+      "text": "3 Λύνω",
+      "kind": "title1",
+      "maxW": 6220,
+      "page": "paidi"
+    },
+    "p3": {
+      "x": 0,
+      "y": 2300,
+      "text": "4 Γράφω",
+      "kind": "title1",
+      "maxW": 2440,
+      "page": "paidi"
+    },
+    "p4": {
+      "x": 0,
+      "y": 3600,
+      "text": "5 Φτιάχνω",
+      "kind": "title1",
+      "maxW": 4960,
+      "page": "paidi"
+    },
+    "p5": {
+      "x": 0,
+      "y": 4900,
+      "text": "6 Διαβάζω · 7 Παίζω",
+      "kind": "title1",
+      "maxW": 3700,
+      "page": "paidi"
+    },
+    "p6": {
+      "x": 0,
+      "y": 6200,
+      "text": "8 Δείχνω · Τέλος",
+      "kind": "title1",
+      "maxW": 2440,
+      "page": "paidi"
+    },
+    "g1": {
+      "x": 0,
+      "y": -300,
+      "text": "Ο γονιός ετοιμάζει το μάθημα",
+      "kind": "title1",
+      "maxW": 2740,
+      "page": "gonios"
+    },
+    "g2": {
+      "x": 0,
+      "y": 1000,
+      "text": "Ρυθμίσεις · Μετά το μάθημα · Φύλλο",
+      "kind": "title1",
+      "maxW": 2204,
+      "page": "gonios"
+    }
+  },
+  "designSystems": []
+}

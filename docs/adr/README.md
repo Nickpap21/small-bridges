@@ -1,0 +1,17 @@
+# Architecture decisions
+
+One short record per significant decision. A record is never rewritten after it is accepted; a later record supersedes it.
+
+Format: **Status** (Proposed · Accepted · Superseded by NNNN), **Context**, **Decision**, **Consequences**. "Proposed" means it depends on an open question in `docs/plan.md`.
+
+| # | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-modular-monolith.md) | Modular monolith with ports and adapters, three workspaces | Accepted |
+| [0002](0002-stack-and-versions.md) | Stack, versions checked 2026-12-09, and four deviations | Accepted |
+| [0003](0003-lesson-package.md) | A lesson reaches the tablet as one immutable package | Accepted |
+| [0004](0004-scenes-as-data.md) | Pictures are validated data drawn by the app | Accepted |
+| [0005](0005-lesson-generator-port.md) | AI behind one port; output is untrusted; approval is a domain rule | Accepted |
+| [0006](0006-lesson-flow-machine.md) | The lesson flow is one state machine built from the child's stage order | Accepted |
+| [0007](0007-childrens-data.md) | Children's data: minimum, EU, no third parties, export and deletion | Accepted, details Proposed |
+| [0008](0008-curriculum-format.md) | Curriculum as a spreadsheet-shaped format with a validator | Proposed |
+| [0009](0009-school-book.md) | The school book is referenced, never embedded | Accepted |
