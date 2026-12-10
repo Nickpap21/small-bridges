@@ -23,7 +23,8 @@ export default defineConfig({
     hasTouch: true,
     trace: 'off',
     screenshot: 'only-on-failure',
-    launchOptions: chromium ? { executablePath: chromium } : {},
+    // The browser's own stand-in for a microphone, so the recording tests need no real one and no one to say yes.
+    launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'], ...(chromium ? { executablePath: chromium } : {}) },
   },
   projects: [
     { name: 'tablet', use: { browserName: 'chromium', viewport: { width: 1180, height: 820 } } },

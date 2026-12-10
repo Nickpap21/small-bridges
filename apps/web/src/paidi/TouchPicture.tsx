@@ -94,11 +94,12 @@ export function TouchPicture({ scene, object, word, description, last, onTouch, 
         lifted={lifted}
         {...(hiding ? { placement: hiding.placement, behind: hidden ? hiding.behind : null } : {})}
       />
-      {spots.filter((spot) => spot.ring).map((spot) => (
+      {spots.map((spot) => (
         <button
           key={spot.word}
           type="button"
-          className={cx(styles.spot, last === spot.word && styles.touched)}
+          // A thing that is hiding shows no ring, but a keyboard or a screen reader can still reach it.
+          className={cx(styles.spot, !spot.ring && styles.unseen, spot.ring && last === spot.word && styles.touched)}
           style={{
             left: percent(spot.x - MARGIN, SCENE_CANVAS.width),
             top: percent(spot.y - MARGIN, SCENE_CANVAS.height),

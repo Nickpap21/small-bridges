@@ -30,6 +30,8 @@ test.describe('without a connection', () => {
     await expect(board(page, 'join')).toBeVisible();
     await walkTo(page, 'write-trace');
     await expect(goButton(page)).toHaveCount(0);
+    // And on to the far bank: making, reading, playing and showing need no connection either.
+    await walkTo(page, 'end');
 
     // The parent's pages are on the device too.
     await page.goto('/gonios/paidi');

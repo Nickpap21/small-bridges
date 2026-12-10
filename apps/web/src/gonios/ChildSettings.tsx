@@ -1,7 +1,9 @@
 import { MOTION_LEVELS, PALETTE, SOUND_LEVELS, TOKEN_COLOUR, TOKEN_SHAPES, WRITING_MODES } from '@small-bridges/domain';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTablet } from '../app/tablet';
-import { ListRow, SectionLabel, Segmented, TokenPicker } from '../ui/notebook';
+import { RECORDING_DAYS } from '../storage/tablet';
+import { ListRow, PhoneButton, SectionLabel, Segmented, TokenPicker } from '../ui/notebook';
 import styles from './pages.module.css';
 
 /** Board G07: how the app behaves for this child. A change is kept on the device and reaches the lesson at once. */
@@ -43,6 +45,48 @@ export function ChildSettings() {
       />
       <ListRow label={t('settings.stageOrder')} />
       <ListRow label={t('settings.voice')} />
+      <KeptRecording />
+    </>
+  );
+}
+
+/**
+ * The recording the family made while reading together, if there is one on
+ * this device. A parent can see that it exists and delete it at any time.
+ */
+function KeptRecording() {
+  const { t } = useTranslation();
+  const { recording } = useTablet();
+  const [kept, setKept] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    void recording.load().then((found) => {
+      if (current) setKept(found !== null);
+    });
+    return () => {
+      current = false;
+    };
+  }, [recording]);
+
+  if (kept === null) return null;
+  const forget = () => {
+    void recording.forget().then(
+      () => setKept(false),
+      (error: unknown) => console.error(error),
+    );
+  };
+  return (
+    <>
+      <SectionLabel>{t('settings.recording')}</SectionLabel>
+      <p className={styles.hint} role="status">
+        {kept ? t('settings.recordingKept', { days: RECORDING_DAYS }) : t('settings.recordingNone')}
+      </p>
+      {kept && (
+        <PhoneButton tone="quiet" onPress={forget}>
+          {t('settings.recordingForget')}
+        </PhoneButton>
+      )}
     </>
   );
 }

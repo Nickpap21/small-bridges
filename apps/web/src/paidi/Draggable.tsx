@@ -7,6 +7,8 @@ interface Props {
   onTap: () => void;
   /** The card was carried to a place and let go there. */
   onDrop: (slot: number) => void;
+  /** What a screen reader calls the card when what is on it is a picture, not text. */
+  label?: string;
   children: ReactNode;
 }
 
@@ -28,7 +30,7 @@ function slotUnder(x: number, y: number, scale: number): number | null {
  * end, so a child who cannot drag is never stuck. The card follows the
  * finger exactly and moves for no other reason.
  */
-export function Draggable({ onTap, onDrop, children }: Props) {
+export function Draggable({ onTap, onDrop, label, children }: Props) {
   const pull = useRef<{ pointer: number; x: number; y: number; scale: number; carried: boolean } | null>(null);
   const carriedLast = useRef(false);
   const [offset, setOffset] = useState<{ x: number; y: number } | null>(null);
@@ -82,6 +84,7 @@ export function Draggable({ onTap, onDrop, children }: Props) {
     <button
       type="button"
       className={cx(styles.draggable, offset && styles.carried)}
+      aria-label={label}
       style={offset ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : undefined}
       onPointerDown={down}
       onPointerMove={move}

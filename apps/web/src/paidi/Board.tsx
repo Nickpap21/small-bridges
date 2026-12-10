@@ -2,6 +2,7 @@ import { nameWithArticle, type BridgePosition, type LessonPackage, type Stage } 
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { tokenColour } from '../app/tablet';
+import type { Speaker } from '../lesson-play/speaker';
 import { SceneSvg } from '../scene/SceneSvg';
 import { Bridge } from '../ui/Bridge';
 import { Fit } from '../ui/Fit';
@@ -18,6 +19,8 @@ export interface Frame {
   onGoTo: (stage: Stage) => void;
   /** «Άκου ξανά»: say this board's instruction again. */
   onRepeat: () => void;
+  /** The app's voice, for boards that play something themselves (the chant, the page of the book). */
+  speaker: Speaker;
 }
 
 interface BoardProps {
@@ -40,14 +43,24 @@ export function Board({ name, frame, children }: BoardProps) {
   );
 }
 
+/** The child's mark with their name. */
+export function Badge({ frame }: { frame: Frame }) {
+  const { child } = frame.pkg;
+  return <TokenBadge shape={child.token} colour={tokenColour(child)} name={child.name.nominative} />;
+}
+
+/** «Άκου ξανά»: the board's instruction, said again. */
+export function Repeat({ frame }: { frame: Frame }) {
+  const { t } = useTranslation();
+  return <RoundButton tone="voice" icon="speaker" label={t('child.repeatLabel')} caption={t('child.repeat')} onPress={frame.onRepeat} />;
+}
+
 /** The child's mark and the «Άκου ξανά» button, which are on every board. */
 export function Anchors({ frame }: { frame: Frame }) {
-  const { t } = useTranslation();
-  const { child } = frame.pkg;
   return (
     <>
-      <TokenBadge shape={child.token} colour={tokenColour(child)} name={child.name.nominative} />
-      <RoundButton tone="voice" icon="speaker" label={t('child.repeatLabel')} caption={t('child.repeat')} onPress={frame.onRepeat} />
+      <Badge frame={frame} />
+      <Repeat frame={frame} />
     </>
   );
 }

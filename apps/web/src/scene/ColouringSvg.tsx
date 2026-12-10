@@ -1,5 +1,5 @@
 import { BACKGROUND, PALETTE, SCENE_CANVAS, hasInside, type ColouringState, type LessonObject, type Scene } from '@small-bridges/domain';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
 import styles from './scene.module.css';
 import { drawShape } from './shapes';
 
@@ -37,6 +37,8 @@ export function ColouringSvg({ scene, object, fills, label, regionLabel, objectL
     'aria-label': name,
     className: styles.region,
     onClick: act,
+    // A finger colours; it does not leave a keyboard's focus ring around the shape it touched.
+    onMouseDown: (event: MouseEvent<SVGElement>) => event.preventDefault(),
     onKeyDown: (event: KeyboardEvent<SVGElement>) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();

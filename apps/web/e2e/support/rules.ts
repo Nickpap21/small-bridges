@@ -59,7 +59,8 @@ export async function expectNoScore(page: Page): Promise<void> {
   const seen = await page.evaluate(() => {
     const main = document.querySelector('main')?.cloneNode(true) as HTMLElement | undefined;
     // Where the child is inside a plank is told to screen readers as «Βήμα 2 από 3»; that is a place, not a score.
-    main?.querySelectorAll('.visually-hidden').forEach((hidden) => hidden.remove());
+    // The page of the school book to open is a number too, and also a place.
+    main?.querySelectorAll('.visually-hidden, [data-page-number]').forEach((hidden) => hidden.remove());
     return main?.textContent ?? '';
   });
   expect(seen).not.toMatch(/\d/);
