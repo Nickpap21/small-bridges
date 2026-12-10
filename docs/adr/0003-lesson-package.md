@@ -1,6 +1,6 @@
 # 0003 · A lesson reaches the tablet as one immutable package
 
-**Status:** Accepted (2026-12-09)
+**Status:** Accepted (2026-12-09) See [0011](0011-milestone-1a-moving-through-a-lesson.md), items 12–14, for where the package is built in Milestone 1 and how a saved place is kept.
 
 ## Context
 

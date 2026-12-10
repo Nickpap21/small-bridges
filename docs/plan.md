@@ -1,6 +1,6 @@
 # Plan
 
-Status: **Milestone 0 built**, waiting for review. The open questions at the end were answered with "the defaults are fine" on 2026-12-09, so each one now stands as its stated default.
+Status: **Milestone 0 merged; Milestone 1a built**, waiting for review. The open questions at the end were answered with "the defaults are fine" on 2026-12-09, so each one now stands as its stated default.
 
 ## Where things stand
 
@@ -93,6 +93,7 @@ The suggested list is kept, with three changes: Milestone 1 is split in two beca
 - Lesson machine (XState) with tests for every path, including leaving and resuming mid-lesson.
 - Speaker port with the device voice; sound level respected. Drag-or-tap for every card interaction, as in the prototype.
 - Installable PWA; the package is seeded on first load and cached.
+- **Built.** What had to be decided along the way is in ADR 0011. The four later stages are planks that can be crossed, with nothing on them yet. Single letters stay silent until recorded clips exist (Milestone 4). The curriculum table is JSON; the CSV and its Greek checker come with Milestone 2.
 
 ### 1b · παπί, second half
 **You can open:** the whole lesson end to end: Φτιάχνω (choose; colouring; puzzle; song) → Διαβάζω ("open page 10–11 of your book", listen, read in turns with recording kept on the device) → Παίζω → Δείχνω → Τέλος.
