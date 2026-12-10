@@ -1,8 +1,28 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { buildStageOrder } from '@small-bridges/domain';
-import { buildBundledPackage, defaultChild } from '../content/bundled';
-import { RECORDING_DAYS, TabletDb, forgetOldRecordings, forgetRecording, keepRecording, readChild, readPackage, readRecording, readRun, runKey, storePackage, writeChild, writeRun } from './tablet';
+import { approvePreparation, buildStageOrder, prepare } from '@small-bridges/domain';
+import { buildBundledPackage, bundledLesson, defaultChild, draftCheck, findLesson } from '../content/bundled';
+import {
+  RECORDING_DAYS,
+  TabletDb,
+  forgetOldRecordings,
+  forgetRecording,
+  keepPreparation,
+  keepRecording,
+  readChild,
+  readCurrent,
+  readInterest,
+  readKeptPreparation,
+  readPackage,
+  readRecording,
+  readRun,
+  runKey,
+  storePackage,
+  writeChild,
+  writeCurrent,
+  writeInterest,
+  writeRun,
+} from './tablet';
 
 let db: TabletDb;
 let n = 0;
@@ -41,6 +61,72 @@ describe('lessons on the device', () => {
   it('does not hand out a lesson that was changed in storage', async () => {
     await db.packages.put({ lessonId: 'papi', package: { ...pkg, draft: { ...pkg.draft, sentence: 'Το παπί τρώει μια πίτα.' } } });
     expect(await readPackage(db, 'papi')).toBeNull();
+  });
+});
+
+describe('which lesson the child opens', () => {
+  it('is not known on a new device', async () => {
+    expect(await readCurrent(db)).toBeNull();
+  });
+
+  it('is the last one that was put there', async () => {
+    await writeCurrent(db, 'papi');
+    await writeCurrent(db, 'pita');
+    expect(await readCurrent(db)).toBe('pita');
+  });
+
+  it('is not known when storage holds something else', async () => {
+    await db.settings.put({ key: 'current', value: { lesson: 'papi' } });
+    expect(await readCurrent(db)).toBeNull();
+  });
+});
+
+describe('what the child loves', () => {
+  it('is not known on a new device', async () => {
+    expect(await readInterest(db)).toBeNull();
+  });
+
+  it('comes back as it was saved, cleaned', async () => {
+    await writeInterest(db, 'τα τρένα');
+    expect(await readInterest(db)).toBe('τα τρένα');
+    await db.settings.put({ key: 'interest', value: '<i>τα τρένα</i>' });
+    expect(await readInterest(db)).toBe('iτα τρέναi');
+    await db.settings.put({ key: 'interest', value: 12 });
+    expect(await readInterest(db)).toBeNull();
+  });
+});
+
+describe('a lesson the guardian is preparing', () => {
+  const check = draftCheck(bundledLesson);
+  const preparation = prepare(bundledLesson.draft);
+
+  it('is not there until it is kept', async () => {
+    expect(await readKeptPreparation(db, check)).toBeNull();
+  });
+
+  it('comes back as it was kept, approved or not', async () => {
+    await keepPreparation(db, preparation);
+    expect(await readKeptPreparation(db, check)).toEqual(preparation);
+    const approved = approvePreparation(preparation, '2026-12-10T09:00:00Z');
+    await keepPreparation(db, approved);
+    expect(await readKeptPreparation(db, check)).toEqual(approved);
+  });
+
+  it('is kept per lesson', async () => {
+    await keepPreparation(db, preparation);
+    const pita = findLesson('pita');
+    expect(pita && (await readKeptPreparation(db, draftCheck(pita)))).toBeNull();
+  });
+
+  it('loses its approval when its words were changed in storage', async () => {
+    const approved = approvePreparation(preparation, '2026-12-10T09:00:00Z');
+    await db.preparations.put({ lessonId: 'papi', preparation: { ...approved, draft: { ...approved.draft, sentence: 'Το παπί τρώει μια πίτα.' } } });
+    expect((await readKeptPreparation(db, check))?.approval).toBeNull();
+  });
+
+  it('is not handed out when storage holds something that is not a picture for this lesson', async () => {
+    await db.preparations.put({ lessonId: 'papi', preparation: { lessonId: 'papi', draft: { sentence: 'x' }, approval: null } });
+    expect(await readKeptPreparation(db, check)).toBeNull();
   });
 });
 
