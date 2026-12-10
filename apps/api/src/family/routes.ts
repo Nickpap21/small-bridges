@@ -1,10 +1,13 @@
 import {
+  CLIP_MAX_BYTES,
   GENERATION_WINDOW_HOURS,
   PAIRING_TRY_MINUTES,
   SEND_WINDOW_MINUTES,
   SESSION_DAYS,
+  VOICE_CLIPS_AT_MOST,
   approvePreparation,
   buildLessonPackage,
+  clipLooksRight,
   draftFromGeneration,
   generationRequest,
   generationsLeft,
@@ -15,21 +18,25 @@ import {
   mayTryPairing,
   pairingState,
   prepare,
+  readClipType,
   readCode,
   readEmail,
   readKeyProvider,
   readLessonPackage,
   readPreparation,
   readProviderKey,
+  readVoice,
   sanitizeChildSettings,
   sanitizeInterest,
   sessionState,
   startPairing,
   startSession,
+  voiceItem,
   type ChildSettings,
   type KeyProvider,
   type LessonPackage,
   type Preparation,
+  type VoiceClip,
 } from '@small-bridges/domain';
 import { Hono, type Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
@@ -40,6 +47,7 @@ import type { Generator } from '../generation/generator';
 import type { Vault } from '../generation/vault';
 import type { Mailer } from '../mailer';
 import type { Secrets } from '../secrets';
+import type { Clips } from '../voice/clips';
 import { familyStore, type SignedIn, type StoredDevice } from './store';
 
 /** What making pictures with an AI model needs (ADR 0016). */
@@ -62,6 +70,8 @@ export interface PicturesDeps {
 export interface FamilyDeps {
   db: Db;
   pictures: PicturesDeps;
+  /** Where the sound of a guardian's recorded voice is kept (ADR 0017). */
+  clips: Clips;
   mailer: Mailer;
   secrets: Secrets;
   library: Library;
@@ -84,7 +94,7 @@ type Env = { Variables: { who: SignedIn; device: StoredDevice } };
  * Every rule is the domain's; this file reads requests, asks the domain,
  * and writes what it decided.
  */
-export function familyRoutes({ db, mailer, secrets, library, now, secureCookies, pictures }: FamilyDeps) {
+export function familyRoutes({ db, mailer, secrets, library, now, secureCookies, pictures, clips }: FamilyDeps) {
   const store = familyStore(db);
   const app = new Hono<Env>();
   const cookie = secureCookies ? '__Host-sb' : 'sb';
@@ -130,16 +140,34 @@ export function familyRoutes({ db, mailer, secrets, library, now, secureCookies,
       currentLesson: stored?.currentLesson ?? null,
       preparations,
       sent: readLessonPackage(stored?.sent),
+      voice: readVoice(stored?.voice),
     };
   }
 
   /** Seals a lesson for the child, or says why it cannot be. Nothing unapproved gets past `buildLessonPackage`. */
-  function seal(lessonId: string, preparation: Preparation | undefined, child: ChildSettings | null): { ok: true; package: LessonPackage } | { ok: false; reason: string } {
+  function seal(lessonId: string, preparation: Preparation | undefined, child: ChildSettings | null, voice: readonly VoiceClip[]): { ok: true; package: LessonPackage } | { ok: false; reason: string } {
     const lesson = library.find(lessonId);
     if (!lesson) return { ok: false, reason: 'no-such-lesson' };
     if (!child) return { ok: false, reason: 'no-child' };
     if (!preparation) return { ok: false, reason: 'not-prepared' };
-    return buildLessonPackage({ row: lesson.row, book: lesson.bookTitle, object: lesson.object, draft: preparation.draft, approval: preparation.approval, child });
+    return buildLessonPackage({ row: lesson.row, book: lesson.bookTitle, object: lesson.object, draft: preparation.draft, approval: preparation.approval, child, voice });
+  }
+
+  /**
+   * A lesson already sent is sealed again with the child's settings and the
+   * family's clips as they are now. It is not sent again: the tablets take
+   * the new package the next time they ask.
+   */
+  async function resealSent(familyId: string): Promise<void> {
+    const { sent, preparations, child, voice } = await work(familyId);
+    if (!sent) return;
+    const again = seal(
+      sent.lesson.id,
+      preparations.find((preparation) => preparation.lessonId === sent.lesson.id),
+      child,
+      voice,
+    );
+    if (again.ok && again.package.id !== sent.id) await store.resealSent(familyId, again.package);
   }
 
   // Signing in
@@ -214,16 +242,7 @@ export function familyRoutes({ db, mailer, secrets, library, now, secureCookies,
     if (!child) return c.json({ error: 'bad-child' }, 400);
     const { familyId } = c.var.who;
     await store.keepChild(familyId, child);
-    // A lesson already sent is sealed again with the child's settings as they are now.
-    const { sent, preparations } = await work(familyId);
-    if (sent) {
-      const again = seal(
-        sent.lesson.id,
-        preparations.find((preparation) => preparation.lessonId === sent.lesson.id),
-        child,
-      );
-      if (again.ok) await store.resealSent(familyId, again.package);
-    }
+    await resealSent(familyId);
     return c.json({ child });
   });
 
@@ -261,15 +280,85 @@ export function familyRoutes({ db, mailer, secrets, library, now, secureCookies,
   app.post('/family/sent', guardian, async (c) => {
     const { lessonId } = await body(c);
     const { familyId } = c.var.who;
-    const { child, preparations } = await work(familyId);
+    const { child, preparations, voice } = await work(familyId);
     const sealed = seal(
       typeof lessonId === 'string' ? lessonId : '',
       preparations.find((preparation) => preparation.lessonId === lessonId),
       child,
+      voice,
     );
     if (!sealed.ok) return c.json({ error: sealed.reason }, sealed.reason === 'no-such-lesson' ? 404 : 409);
     await store.keepSent(familyId, sealed.package.lesson.id, sealed.package, now());
     return c.json({ packageId: sealed.package.id, lessonId: sealed.package.lesson.id });
+  });
+
+  // The guardian's recorded voice (ADR 0017)
+
+  const FINGERPRINT = /^[0-9a-f]{64}$/;
+  /** A sound goes out as a file to be saved, whatever is in it: a browser never shows it as a page. */
+  const soundHeaders = { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
+
+  /** The sound of one of this family's clips, or null. Only a fingerprint the family's own rows name is ever looked up. */
+  async function soundOf(familyId: string, clip: string): Promise<Uint8Array | null> {
+    if (!FINGERPRINT.test(clip)) return null;
+    const { voice } = await work(familyId);
+    return voice.some((one) => one.clip === clip) ? clips.read(familyId, clip) : null;
+  }
+
+  /** Deletes a sound nothing of the family names any more. */
+  async function dropUnused(familyId: string, clip: string | undefined): Promise<void> {
+    if (!clip) return;
+    const { voice } = await work(familyId);
+    if (!voice.some((one) => one.clip === clip)) await clips.forget(familyId, clip);
+  }
+
+  app.put('/family/voice/:kind/:text', guardian, async (c) => {
+    const item = voiceItem(c.req.param('kind'), c.req.param('text'));
+    if (!item) return c.json({ error: 'bad-item' }, 400);
+    const type = readClipType(c.req.header('content-type'));
+    if (!type) return c.json({ error: 'bad-type' }, 415);
+    const sound = new Uint8Array(await c.req.arrayBuffer());
+    // What the file says it is counts for nothing until it also begins like one.
+    if (sound.length > CLIP_MAX_BYTES) return c.json({ error: 'too-large' }, 413);
+    if (sound.length === 0 || !clipLooksRight(type, sound)) return c.json({ error: 'bad-sound' }, 400);
+
+    const { familyId } = c.var.who;
+    const { voice } = await work(familyId);
+    const before = voice.find((one) => one.key === item.key);
+    if (!before && voice.length >= VOICE_CLIPS_AT_MOST) return c.json({ error: 'full' }, 409);
+    const clip: VoiceClip = { ...item, clip: clips.fingerprint(sound), type, size: sound.length };
+    try {
+      // The sound first: a row never names a sound that is not there.
+      await clips.keep(familyId, clip.clip, sound);
+      await store.keepClip(familyId, clip);
+      await dropUnused(familyId, before?.clip);
+    } catch {
+      console.error('a voice clip could not be stored');
+      return c.json({ error: 'storage' }, 503);
+    }
+    await resealSent(familyId);
+    return c.json({ clip });
+  });
+
+  app.delete('/family/voice/:kind/:text', guardian, async (c) => {
+    const item = voiceItem(c.req.param('kind'), c.req.param('text'));
+    if (!item) return c.json({ error: 'bad-item' }, 400);
+    const { familyId } = c.var.who;
+    const before = (await work(familyId)).voice.find((one) => one.key === item.key);
+    await store.forgetClip(familyId, item.key);
+    await resealSent(familyId);
+    try {
+      await dropUnused(familyId, before?.clip);
+    } catch {
+      console.error('a voice clip could not be deleted from the object store');
+      return c.json({ error: 'storage' }, 503);
+    }
+    return c.body(null, 204);
+  });
+
+  app.get('/family/voice/:clip', guardian, async (c) => {
+    const sound = await soundOf(c.var.who.familyId, c.req.param('clip')).catch(() => null);
+    return sound ? c.body(Uint8Array.from(sound), 200, soundHeaders) : c.json({ error: 'no-such-clip' }, 404);
   });
 
   // Pictures made by an AI model (ADR 0016)
@@ -395,9 +484,15 @@ export function familyRoutes({ db, mailer, secrets, library, now, secureCookies,
 
   app.get('/family/export', guardian, async (c) => {
     const { familyId } = c.var.who;
-    const { sent, ...rest } = await work(familyId);
+    const { sent, voice, ...rest } = await work(familyId);
     const devices = await store.devices(familyId);
     const own = await ownKey(familyId);
+    // Every clip with its sound, so that the file is the whole of what the family holds.
+    const recorded = [];
+    for (const { kind, text, type, clip } of voice) {
+      const sound = await clips.read(familyId, clip).catch(() => null);
+      if (sound) recorded.push({ kind, text, type, sound: Buffer.from(sound).toString('base64') });
+    }
     c.header('Content-Disposition', 'attachment; filename="mikres-gefyres.json"');
     return c.json({
       exportedAt: new Date(now()).toISOString(),
@@ -405,6 +500,7 @@ export function familyRoutes({ db, mailer, secrets, library, now, secureCookies,
       ...rest,
       sent,
       tablets: devices.map((device) => ({ pairedAt: new Date(device.pairedAt).toISOString() })),
+      voice: recorded,
       pictures: {
         ownKey: own && { provider: own.provider, ending: own.ending },
         askedAt: (await store.generationsSince(familyId, dayBefore(now()))).sort((a, b) => a - b).map((at) => new Date(at).toISOString()),
@@ -413,7 +509,15 @@ export function familyRoutes({ db, mailer, secrets, library, now, secureCookies,
   });
 
   app.delete('/family', guardian, async (c) => {
-    await store.forgetFamily(c.var.who.familyId);
+    const { familyId } = c.var.who;
+    // The sounds go first: a family is not gone while a recording of it is still kept somewhere.
+    try {
+      for (const { clip } of (await work(familyId)).voice) await clips.forget(familyId, clip);
+    } catch {
+      console.error('a family’s voice clips could not be deleted from the object store');
+      return c.json({ error: 'storage' }, 503);
+    }
+    await store.forgetFamily(familyId);
     deleteCookie(c, cookie, cookieOptions);
     return c.body(null, 204);
   });
@@ -454,6 +558,11 @@ export function familyRoutes({ db, mailer, secrets, library, now, secureCookies,
   app.get('/device/lesson', tablet, async (c) => {
     const { sent } = await work(c.var.device.familyId);
     return sent ? c.json({ package: sent }) : c.body(null, 204);
+  });
+
+  app.get('/device/voice/:clip', tablet, async (c) => {
+    const sound = await soundOf(c.var.device.familyId, c.req.param('clip')).catch(() => null);
+    return sound ? c.body(Uint8Array.from(sound), 200, soundHeaders) : c.json({ error: 'no-such-clip' }, 404);
   });
 
   app.put('/device/holds', tablet, async (c) => {

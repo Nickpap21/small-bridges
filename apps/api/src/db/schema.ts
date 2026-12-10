@@ -149,3 +149,27 @@ export const aiKeys = pgTable('ai_keys', {
   sealed: text('sealed').notNull(),
   ending: text('ending').notNull(),
 });
+
+/**
+ * A guardian's recorded voice (ADR 0017): which letter, syllable or word a
+ * clip is of, and the fingerprint its sound file is kept under in the object
+ * store. One clip for each thing said. No time and no device: when or where
+ * it was recorded is not kept.
+ */
+export const voiceClips = pgTable(
+  'voice_clips',
+  {
+    familyId: uuid('family_id')
+      .notNull()
+      .references(() => families.id, { onDelete: 'cascade' }),
+    /** `letter:π`, as the domain's `voiceItem` makes it. */
+    key: text('key').notNull(),
+    kind: text('kind').notNull(),
+    text: text('text').notNull(),
+    /** The SHA-256 of the sound file. */
+    clip: text('clip').notNull(),
+    type: text('type').notNull(),
+    size: integer('size').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.familyId, table.key] })],
+);

@@ -10,6 +10,8 @@ import { picturesFrom } from './generation/setup';
 import { createVault } from './generation/vault';
 import { consoleMailer, smtpMailer, type Mailer } from './mailer';
 import { SECRET_KEY_LENGTH, createSecrets } from './secrets';
+import { createClips } from './voice/clips';
+import { memoryObjects, objectsFrom, type ObjectStore } from './voice/objects';
 
 /** Stops the server before it starts, with one line that says what is missing and nothing secret. */
 function refuse(why: string): never {
@@ -49,6 +51,21 @@ const pictures = choosePictures();
 if (process.env.AI_PROVIDER === 'fake') console.warn('AI_PROVIDER=fake: pictures come from the built-in stand-in, not from a model.');
 if (!pictures.owner) console.log('AI_PROVIDER is not set: pictures are made only with a family’s own key.');
 
+/** Where voice clips are kept. A real server must be given an object store; settings that are half there stop it. */
+function chooseObjects(): ObjectStore {
+  let described: ObjectStore | null;
+  try {
+    described = objectsFrom(process.env);
+  } catch (error) {
+    return refuse(error instanceof Error ? error.message : 'the object store settings are wrong');
+  }
+  if (described) return described;
+  if (production) refuse('S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are not set');
+  console.log('S3_ENDPOINT is not set: voice clips are kept in memory and are gone when the server stops.');
+  return memoryObjects();
+}
+const clips = createClips(chooseObjects(), secretKey);
+
 const pool = new pg.Pool({ connectionString: databaseUrl, max: 5, connectionTimeoutMillis: 2000 });
 pool.on('error', (error) => console.error('database connection lost:', error.message));
 const db = drizzle(pool, { schema });
@@ -62,7 +79,7 @@ const app = createApp({
       throw error;
     }
   },
-  family: { db, mailer, secrets: createSecrets(secretKey), library: loadLibrary(process.env.CONTENT_DIR ?? '../../content'), now: Date.now, secureCookies, pictures },
+  family: { db, mailer, secrets: createSecrets(secretKey), library: loadLibrary(process.env.CONTENT_DIR ?? '../../content'), now: Date.now, secureCookies, pictures, clips },
 });
 
 // The tables are brought up to this version of the server before it answers anyone.

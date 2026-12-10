@@ -62,7 +62,7 @@ const family = async (visitor: Visitor) =>
 
 describe('a family’s work', () => {
   it('starts empty', async () => {
-    expect(await family(await guardian())).toEqual({ child: null, interest: null, currentLesson: null, preparations: [], sent: null, devices: [] });
+    expect(await family(await guardian())).toEqual({ child: null, interest: null, currentLesson: null, preparations: [], sent: null, voice: [], devices: [] });
   });
 
   it('keeps the child’s settings as the domain cleans them, and refuses a child without a name', async () => {
@@ -321,7 +321,7 @@ describe('leaving', () => {
     const response = await visitor.get('/family/export');
     expect(response.headers.get('content-disposition')).toBe('attachment; filename="mikres-gefyres.json"');
     const file = (await response.json()) as Record<string, unknown>;
-    expect(Object.keys(file).sort()).toEqual(['child', 'currentLesson', 'exportedAt', 'guardians', 'interest', 'pictures', 'preparations', 'sent', 'tablets']);
+    expect(Object.keys(file).sort()).toEqual(['child', 'currentLesson', 'exportedAt', 'guardians', 'interest', 'pictures', 'preparations', 'sent', 'tablets', 'voice']);
     expect(file).toMatchObject({ guardians: [{ email: expect.stringMatching(/^guardian\d+@example\.gr$/) as string }], interest: 'τα τρένα', currentLesson: 'papi', child: { name: { nominative: 'Γιάννης' } }, sent: { lesson: { id: 'papi' } } });
     expect(file.tablets).toEqual([{ pairedAt: expect.any(String) as string }]);
     expect(JSON.stringify(file)).not.toMatch(/tokenHash|codeHash|[0-9a-f]{64}/);

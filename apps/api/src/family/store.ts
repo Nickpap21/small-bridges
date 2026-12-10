@@ -1,7 +1,7 @@
 import { and, count, eq, gt, inArray, lt, sql } from 'drizzle-orm';
-import type { CodeRecord, Pairing } from '@small-bridges/domain';
+import type { CodeRecord, Pairing, VoiceClip } from '@small-bridges/domain';
 import type { Db } from '../db/client';
-import { aiKeys, children, codeSends, devices, families, generations, guardians, pairingTries, pairings, preparations, sentLessons, sessions, signInCodes } from '../db/schema';
+import { aiKeys, children, codeSends, devices, families, generations, guardians, pairingTries, pairings, preparations, sentLessons, sessions, signInCodes, voiceClips } from '../db/schema';
 
 /**
  * Reading and writing the family's rows. Nothing here decides anything: the
@@ -101,13 +101,29 @@ export function familyStore(db: Db) {
 
     // The family's work
 
-    async family(familyId: string): Promise<{ interest: string | null; currentLesson: string | null; child: unknown; preparations: unknown[]; sent: unknown } | null> {
+    async family(familyId: string): Promise<{ interest: string | null; currentLesson: string | null; child: unknown; preparations: unknown[]; sent: unknown; voice: unknown[] } | null> {
       const [family] = await db.select().from(families).where(eq(families.id, familyId));
       if (!family) return null;
       const [child] = await db.select().from(children).where(eq(children.familyId, familyId));
       const work = await db.select().from(preparations).where(eq(preparations.familyId, familyId));
       const [sent] = await db.select().from(sentLessons).where(eq(sentLessons.familyId, familyId));
-      return { interest: family.interest, currentLesson: family.currentLesson, child: child?.settings ?? null, preparations: work.map((row) => row.preparation), sent: sent?.package ?? null };
+      const voice = await db.select().from(voiceClips).where(eq(voiceClips.familyId, familyId));
+      return { interest: family.interest, currentLesson: family.currentLesson, child: child?.settings ?? null, preparations: work.map((row) => row.preparation), sent: sent?.package ?? null, voice };
+    },
+
+    // The guardian's voice
+
+    /** Keeps a clip in place of the one that was there for the same letter, syllable or word. */
+    async keepClip(familyId: string, clip: VoiceClip): Promise<void> {
+      const values = { kind: clip.kind, text: clip.text, clip: clip.clip, type: clip.type, size: clip.size };
+      await db
+        .insert(voiceClips)
+        .values({ familyId, key: clip.key, ...values })
+        .onConflictDoUpdate({ target: [voiceClips.familyId, voiceClips.key], set: values });
+    },
+
+    async forgetClip(familyId: string, key: string): Promise<void> {
+      await db.delete(voiceClips).where(and(eq(voiceClips.familyId, familyId), eq(voiceClips.key, key)));
     },
 
     async keepChild(familyId: string, settings: unknown): Promise<void> {
