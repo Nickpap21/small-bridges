@@ -28,6 +28,14 @@ services:
       SMTP_URL: ${SMTP_URL:-smtp://mail:1025}
       MAIL_FROM: ${MAIL_FROM:-gefyres@localhost}
       INSECURE_COOKIES: ${INSECURE_COOKIES:-0}
+      # Pictures in the guardian's own words (docs/adr/0016). With no provider, the app offers only the pictures it ships.
+      AI_PROVIDER: ${AI_PROVIDER:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_DAILY_CAP: ${AI_DAILY_CAP:-}
+      AI_DAILY_CEILING: ${AI_DAILY_CEILING:-}
+      AI_OWN_KEYS: ${AI_OWN_KEYS:-anthropic,openai,google}
     depends_on:
       db:
         condition: service_healthy

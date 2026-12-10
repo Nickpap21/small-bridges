@@ -2,7 +2,7 @@
 
 A learning app for children on the autism spectrum in Greek primary school. A child works on the same lesson goal as their class, through something they already love. The interest changes the picture and the story, never the goal or the words.
 
-Status: Milestone 2c. Three lessons («παπί», «πίτα», «πατάτα») play on a tablet, offline, from Αρχή to Τέλος: Βλέπω, Ακούω, Λύνω, Γράφω, Φτιάχνω (colouring, puzzle or song), Διαβάζω (the school book, reading in turns, an optional recording that stays on the tablet), Παίζω and Δείχνω. In the parent's notebook a guardian picks a lesson, chooses what the child loves, sees the picture and its words, changes the words, approves, and opens the lesson on the same device; the notebook also has the note from school and the child's settings: the name and its forms, the mark, how the child writes (finger, cards or keys), sound, motion and the order of the steps. Everything is kept on the device unless the guardian makes an account, which is needed only to send a lesson to another device: sign in with an email address and a code, pair the child's tablet by the code it shows, send; the tablet takes the lesson the next time it opens and plays it offline. A guardian can download everything the family holds and delete the account. No AI yet.
+Status: Milestone 3. Three lessons («παπί», «πίτα», «πατάτα») play on a tablet, offline, from Αρχή to Τέλος: Βλέπω, Ακούω, Λύνω, Γράφω, Φτιάχνω (colouring, puzzle or song), Διαβάζω (the school book, reading in turns, an optional recording that stays on the tablet), Παίζω and Δείχνω. In the parent's notebook a guardian picks a lesson, chooses what the child loves, sees the picture and its words, changes the words, approves, and opens the lesson on the same device; the notebook also has the note from school and the child's settings: the name and its forms, the mark, how the child writes (finger, cards or keys), sound, motion and the order of the steps. Everything is kept on the device unless the guardian makes an account, which is needed only to send a lesson to another device: sign in with an email address and a code, pair the child's tablet by the code it shows, send; the tablet takes the lesson the next time it opens and plays it offline. A guardian can download everything the family holds and delete the account. With an account, a guardian can also write what the child loves in their own words and get a picture about it to look at, change, ask again for, and approve before the child sees anything; the picture is proposed by an AI model as data and drawn by the app. No real model has been asked yet: see below.
 
 - [Plan, milestones and open questions](docs/plan.md)
 - [Domain glossary and module boundaries](docs/domain.md)
@@ -43,6 +43,21 @@ docker compose up --build --wait
 
 Then open http://localhost:8080. Sign-in codes arrive at http://localhost:8025, a mail catcher that sends nothing on. A real server sets `SMTP_URL` and `MAIL_FROM` to its mail service and `SECRET_KEY` to a long random value kept outside the database.
 
+### Pictures from a model
+
+Out of the box (`AI_PROVIDER=fake` in `.env.example`) pictures in the guardian's own words come from a stand-in that reaches nobody and always draws a hill, a tree, a house and the sun. To ask a real model, set in `.env`:
+
+| Setting | Meaning |
+| --- | --- |
+| `AI_PROVIDER` | `anthropic`, `openai`, `google`, or `compatible` (any OpenAI-compatible server). Empty: only the pictures the app ships, and families' own keys. |
+| `AI_API_KEY` | The provider's key. It stays on the server. |
+| `AI_MODEL` | Optional, except for `compatible`: a model other than the default. |
+| `AI_BASE_URL` | Only for `compatible`: the server's address, for example one hosted in the EU. |
+| `AI_DAILY_CAP`, `AI_DAILY_CEILING` | Pictures a day for one family (20) and for all together (500) on your key. |
+| `AI_OWN_KEYS` | Whose keys a family may bring instead: any of `anthropic,openai,google`, or `none`. |
+
+What is sent to the provider is the lesson's word, the names of the colours and the guardian's words about the interest; never the child's name or anything about the family. Nothing a model returns is shown to a child before a guardian approves it. Read `docs/adr/0016-pictures-from-a-model.md` before choosing a provider: where it runs is a decision about children's data, and no provider has been called from this code yet.
+
 ## Check it
 
 ```bash
@@ -64,7 +79,7 @@ The end-to-end tests start the API themselves, on a database inside the test pro
 | `packages/domain` | The rules, in plain TypeScript: curriculum lessons, the lesson package and its approval, the exercises of each stage, scene and lesson-object validation, school letters. No framework, no I/O. |
 | `content` | The book's lessons, lesson objects and hand-authored pictures as data, checked by the same validators. |
 | `apps/web` | The app (React, Vite). `src/paidi` are the child's boards, `src/gonios` the parent's notebook, `src/lesson-play` the lesson's state machine and voice, `src/storage` what the device keeps, `src/ui` the paper components, `src/scene` draws pictures, `src/i18n/locales/el.json` holds all interface text. |
-| `apps/api` | The API (Hono). Health and readiness endpoints only, so far. |
+| `apps/api` | The API (Hono, PostgreSQL through Drizzle): sign-in by mailed code, the family's work, pairing and sending, export and deletion (`src/family`), and pictures from a model behind one port (`src/generation`). |
 | `deploy` | nginx configuration and the content policy. |
 | `docs` | Plan, domain, decisions, and the handoff sources. |
 

@@ -8,6 +8,13 @@
       "when": 1796893702767,
       "tag": "0000_first-tables",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796900288705,
+      "tag": "0001_ai-pictures",
+      "breakpoints": true
     }
   ]
 }

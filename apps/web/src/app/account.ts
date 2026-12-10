@@ -1,6 +1,6 @@
-import { readLessonPackage, readPreparation, sanitizeChildSettings, sanitizeInterest, type ChildSettings, type LessonPackage, type Preparation } from '@small-bridges/domain';
+import { prepare, readKeyProvider, readLessonPackage, readPreparation, sanitizeChildSettings, sanitizeInterest, type ChildSettings, type KeyProvider, type LessonPackage, type Preparation } from '@small-bridges/domain';
 import type { Answer, Api } from '../api/client';
-import { draftCheck, lessons } from '../content/bundled';
+import { draftCheck, findLesson, lessons } from '../content/bundled';
 import { resealed, type Device } from './device';
 
 /**
@@ -98,4 +98,45 @@ export async function fetchLesson(api: Api, token: string): Promise<Fetched> {
   if (answer.value === null) return { state: 'none' };
   const pkg = readLessonPackage(isRecord(answer.value) ? answer.value.package : null);
   return pkg ? { state: 'lesson', package: pkg } : { state: 'none' };
+}
+
+/**
+ * The picture a model made, as the server kept it after checking it. It is
+ * checked here again, against this lesson, and whatever the answer says it
+ * starts unapproved: a guardian approves it on this device.
+ */
+export function readGenerated(lessonId: string, raw: unknown): Preparation | null {
+  const entry = findLesson(lessonId);
+  const read = entry && isRecord(raw) && raw.lessonId === lessonId ? readPreparation(raw, draftCheck(entry)) : null;
+  return read ? prepare(read.draft) : null;
+}
+
+/** How pictures in the guardian's own words stand for this family. */
+export interface Pictures {
+  /** False when nobody's key is there to make them with. */
+  ready: boolean;
+  /** The family's own key: whose it is and its last characters. The key itself never comes back. */
+  ownKey: { provider: KeyProvider; ending: string } | null;
+  /** Whose model would be asked, by a name the page may or may not know. Null when nobody's. */
+  service: string | null;
+  /** Whose keys a family may bring here. */
+  providers: readonly KeyProvider[];
+  /** How many a day, how many are left, and when the next frees up (milliseconds). Null with the family's own key. */
+  cap: number | null;
+  left: number | null;
+  nextAt: number | null;
+}
+
+const count = (raw: unknown): number | null => (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? raw : null);
+
+export function readOwnKey(raw: unknown): Pictures['ownKey'] {
+  const provider = isRecord(raw) ? readKeyProvider(raw.provider) : null;
+  return provider && isRecord(raw) && typeof raw.ending === 'string' ? { provider, ending: raw.ending.slice(-4) } : null;
+}
+
+export function readPictures(raw: unknown): Pictures | null {
+  if (!isRecord(raw) || typeof raw.ready !== 'boolean') return null;
+  const providers = (Array.isArray(raw.providers) ? raw.providers : []).flatMap((one) => readKeyProvider(one) ?? []);
+  const service = typeof raw.service === 'string' && /^[a-z]{1,20}$/.test(raw.service) ? raw.service : null;
+  return { ready: raw.ready, ownKey: readOwnKey(raw.ownKey), service, providers, cap: count(raw.cap), left: count(raw.left), nextAt: count(raw.nextAt) };
 }

@@ -6,7 +6,7 @@ import type { FamilyWork } from '../app/account';
 import { useAccount } from '../app/tablet';
 import { findLesson } from '../content/bundled';
 import { Facts, FlowShell, ListRow, PhoneButton, SectionLabel, TextField } from '../ui/notebook';
-import { ACCOUNT_PATH, ADD_TABLET_PATH, useReturn, withReturn } from './account-path';
+import { ACCOUNT_PATH, ADD_TABLET_PATH, PICTURES_PATH, useReturn, withReturn } from './account-path';
 import { CHILD_PATH } from './ChildName';
 import styles from './pages.module.css';
 
@@ -192,6 +192,9 @@ function SignedIn({ email, back }: { email: string; back: string }) {
         </ul>
       )}
       <ListRow label={t('account.signedIn.add')} to={withReturn(ADD_TABLET_PATH, back === CHILD_PATH ? ACCOUNT_PATH : back)} />
+
+      <SectionLabel>{t('account.signedIn.picturesLabel')}</SectionLabel>
+      <ListRow label={t('account.signedIn.pictures')} to={PICTURES_PATH} />
 
       <SectionLabel>{t('account.signedIn.data')}</SectionLabel>
       <ListRow label={t('account.signedIn.export')} download={EXPORT_ADDRESS} />

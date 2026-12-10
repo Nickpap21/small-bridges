@@ -158,8 +158,15 @@ interface TextFieldProps {
   maxLength?: number;
   /** More than one line of room, for a text that may not fit on one. It is still one line of text: a line break becomes a space. */
   lines?: number;
-  /** An address or a one-time code: the keyboard that suits it, and the browser may fill it in. */
-  kind?: 'email' | 'code';
+  /**
+   * An address or a one-time code: the keyboard that suits it, and the browser may fill it in.
+   * A secret is shown as dots and is never offered to be remembered or corrected.
+   */
+  kind?: 'email' | 'code' | 'secret';
+  /** The label as a plain sentence, where the field is a second way to say something (board G03). */
+  plainLabel?: boolean;
+  /** Nothing can be written while the page is busy with what was written. */
+  disabled?: boolean;
   /** What is wrong with the text, in words. The line is always there, so the page does not jump when it appears. */
   problem?: string | null;
   /** What is right about it, when nothing is wrong. */
@@ -167,19 +174,20 @@ interface TextFieldProps {
 }
 
 /** One line of the guardian's own words, with a plain sentence under it about whether it can be used. */
-export function TextField({ id, label, value, onChange, maxLength, lines, kind, problem, fine }: TextFieldProps) {
+export function TextField({ id, label, value, onChange, maxLength, lines, kind, plainLabel, disabled, problem, fine }: TextFieldProps) {
   const remark = problem ?? fine;
   const shared = {
     id,
     value,
     maxLength,
+    disabled,
     autoComplete: 'off',
     'aria-invalid': problem ? true : undefined,
     'aria-describedby': remark ? `${id}-remark` : undefined,
   } as const;
   return (
     <div className={styles.field}>
-      <label className={styles.sectionLabel} htmlFor={id}>
+      <label className={plainLabel ? styles.plainLabel : styles.sectionLabel} htmlFor={id}>
         {label}
       </label>
       {lines ? (
@@ -187,10 +195,11 @@ export function TextField({ id, label, value, onChange, maxLength, lines, kind, 
       ) : (
         <input
           {...shared}
-          type={kind === 'email' ? 'email' : 'text'}
+          type={kind === 'email' ? 'email' : kind === 'secret' ? 'password' : 'text'}
           inputMode={kind === 'code' ? 'numeric' : undefined}
           autoComplete={kind === 'email' ? 'email' : kind === 'code' ? 'one-time-code' : 'off'}
           autoCapitalize={kind ? 'none' : undefined}
+          spellCheck={kind === 'secret' ? false : undefined}
           className={styles.input}
           onChange={(event) => onChange(event.target.value)}
         />

@@ -4,7 +4,7 @@ import { api, type Answer } from '../api/client';
 import { savedInterests } from '../content/bundled';
 import type { Recording } from '../lesson-play/recorder';
 import { TabletDb, keepStorage } from '../storage/tablet';
-import type { FamilyWork } from './account';
+import type { FamilyWork, Pictures } from './account';
 import { openStore, storeWithoutStorage, type DeviceStore, type Received } from './store';
 
 /**
@@ -42,6 +42,15 @@ export interface Family {
   preparations: Readonly<Record<string, Preparation>>;
   /** Chooses what the picture of a lesson is about. False when there is no picture about that. */
   choose(lessonId: string, interest: string): boolean;
+  /**
+   * Asks for a picture about what the child loves, in the guardian's own
+   * words. It needs the family's account and a connection, and can take a
+   * minute; `signal` stops it. The picture arrives unapproved.
+   */
+  generate(lessonId: string, interest: string, signal?: AbortSignal): Promise<Answer<Preparation>>;
+  /** The words the guardian is writing about what the child loves, kept while they move between pages. Null until they write. */
+  typed: string | null;
+  type(words: string): void;
   /** Keeps the guardian's work on a lesson: new words, or an approval. */
   keep(preparation: Preparation): void;
   /** Puts a prepared lesson on this device for the child. False when its picture is not approved. */
@@ -66,6 +75,11 @@ export interface Account {
   removeTablet(id: string): Promise<Answer<unknown>>;
   send(lessonId: string): Promise<Answer<unknown>>;
   forgetFamily(): Promise<Answer<unknown>>;
+  /** How pictures in the guardian's own words stand: how many are left today, and whose key makes them. */
+  pictures(): Promise<Answer<Pictures>>;
+  /** Gives the family's own key to the server. Only whose it is and how it ends ever comes back. */
+  keepKey(provider: string, key: string): Promise<Answer<Pictures['ownKey']>>;
+  forgetKey(): Promise<Answer<unknown>>;
 }
 
 /** This device as a tablet that takes its lessons from a family's account. */
@@ -133,6 +147,7 @@ export function TabletProvider({ children }: { children: ReactNode }) {
 function Sides({ store, children }: { store: DeviceStore; children: ReactNode }) {
   const known = useSyncExternalStore(store.subscribe, store.snapshot);
   const { child, lesson, interest, preparations, membership } = known;
+  const [typed, type] = useState<string | null>(null);
 
   // The motion level lives on the document root, where the style sheet reads it.
   useEffect(() => {
@@ -151,8 +166,8 @@ function Sides({ store, children }: { store: DeviceStore; children: ReactNode })
     [store, child, lesson],
   );
   const family = useMemo<Family>(
-    () => ({ interest, interests: savedInterests, preparations, choose: store.choose, keep: (preparation) => store.keep(preparation), openHere: store.openHere }),
-    [store, interest, preparations],
+    () => ({ interest, interests: savedInterests, preparations, choose: store.choose, generate: store.generate, typed, type, keep: (preparation) => store.keep(preparation), openHere: store.openHere }),
+    [store, interest, preparations, typed],
   );
   const account = useMemo<Account>(
     () => ({
@@ -166,6 +181,9 @@ function Sides({ store, children }: { store: DeviceStore; children: ReactNode })
       removeTablet: store.removeTablet,
       send: store.send,
       forgetFamily: store.forgetFamily,
+      pictures: store.pictures,
+      keepKey: store.keepKey,
+      forgetKey: store.forgetKey,
     }),
     [store, membership.account, membership.unsent],
   );

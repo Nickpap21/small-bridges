@@ -37,7 +37,7 @@ test.describe('a device with no account', () => {
     await expect(page).toHaveURL(new RegExp(`${ACCOUNT}$`));
     await expect(title(page)).toHaveText('Λογαριασμός οικογένειας');
     await expect(page.getByRole('main')).toContainText('Χωρίς λογαριασμό, όλα μένουν σε αυτή τη συσκευή');
-    await expect(page.getByRole('main')).toContainText('κρατάμε το email σου, το μικρό όνομα και τις ρυθμίσεις του παιδιού, τι αγαπά και τα μαθήματα που ετοιμάζεις. Τίποτε άλλο.');
+    await expect(page.getByRole('main')).toContainText('κρατάμε το email σου, το μικρό όνομα και τις ρυθμίσεις του παιδιού, τι αγαπά, τα μαθήματα που ετοιμάζεις και πότε ζήτησες εικόνες από δικά σου λόγια. Τίποτε άλλο.');
     await expect(page.getByRole('button', { name: 'Στείλε μου κωδικό' })).toBeDisabled();
     await expectAccessible(page);
     await expectFingerSized(page);
@@ -87,8 +87,13 @@ test.describe('signing in', () => {
     const email = newAddress();
     await page.goto('/gonios/paidi');
     await page.getByRole('group', { name: 'ΗΧΟΣ' }).getByRole('button', { name: 'Χαμηλά' }).click();
+    // The next step loads a page afresh. A browser drops a write that is not finished when its page is left, and
+    // nobody leaves within a millisecond of a tap: the test waits, as a person would, until the device holds it.
+    await expect.poll(async () => ((await stored(page, 'settings', 'child')) as { value: { sound: string } } | null)?.value.sound).toBe('low');
     await prepare(page, 'πίτα', 'Τρένα');
     await signIn(page, email);
+    // The family holds what was on the device before anyone else signs in.
+    expect(((await (await page.request.get('/api/family')).json()) as { child: { sound: string } }).child.sound).toBe('low');
 
     const second = await otherDevice(browser, PHONE);
     await signIn(second, email);

@@ -21,6 +21,7 @@ const PAGES = [
   '/gonios/paidi/onoma',
   '/gonios/paidi/seira',
   '/gonios/logariasmos',
+  '/gonios/logariasmos/eikones',
   '/syskevi',
 ];
 

@@ -1,7 +1,7 @@
 import { and, count, eq, gt, inArray, lt, sql } from 'drizzle-orm';
 import type { CodeRecord, Pairing } from '@small-bridges/domain';
 import type { Db } from '../db/client';
-import { children, codeSends, devices, families, guardians, pairingTries, pairings, preparations, sentLessons, sessions, signInCodes } from '../db/schema';
+import { aiKeys, children, codeSends, devices, families, generations, guardians, pairingTries, pairings, preparations, sentLessons, sessions, signInCodes } from '../db/schema';
 
 /**
  * Reading and writing the family's rows. Nothing here decides anything: the
@@ -221,6 +221,62 @@ export function familyStore(db: Db) {
       return gone.length > 0;
     },
 
+    // Pictures asked of an AI model
+
+    /** Puts a generated picture in place of the lesson's work, with what it is about, or neither. */
+    async keepGenerated(familyId: string, lessonId: string, preparation: unknown, interest: string): Promise<void> {
+      await db.transaction(async (tx) => {
+        await tx.update(families).set({ interest }).where(eq(families.id, familyId));
+        await tx
+          .insert(preparations)
+          .values({ familyId, lessonId, preparation })
+          .onConflictDoUpdate({ target: [preparations.familyId, preparations.lessonId], set: { preparation } });
+      });
+    },
+
+    /** When this family asked for pictures on the owner's key since then. */
+    async generationsSince(familyId: string, since: number): Promise<number[]> {
+      const rows = await db.select({ madeAt: generations.madeAt }).from(generations).where(and(eq(generations.familyId, familyId), gt(generations.madeAt, new Date(since))));
+      return rows.map((row) => row.madeAt.getTime());
+    },
+
+    /** How many pictures all families together asked for on the owner's key since then. */
+    async generationsByAll(since: number): Promise<number> {
+      const [row] = await db.select({ made: count() }).from(generations).where(gt(generations.madeAt, new Date(since)));
+      return row?.made ?? 0;
+    },
+
+    /** Notes that a picture is being asked for, and forgets the ones too old to matter. Gives back the note, so it can be taken out again. */
+    async countGeneration(familyId: string, now: number, forgetBefore: number): Promise<string> {
+      return db.transaction(async (tx) => {
+        await tx.delete(generations).where(lt(generations.madeAt, new Date(forgetBefore)));
+        const [row] = await tx.insert(generations).values({ familyId, madeAt: new Date(now) }).returning({ id: generations.id });
+        if (!row) throw new Error('no generation was noted');
+        return row.id;
+      });
+    },
+
+    async uncountGeneration(id: string): Promise<void> {
+      await db.delete(generations).where(eq(generations.id, id));
+    },
+
+    async aiKey(familyId: string): Promise<{ provider: string; sealed: string; ending: string } | null> {
+      const [row] = await db.select().from(aiKeys).where(eq(aiKeys.familyId, familyId));
+      return row ? { provider: row.provider, sealed: row.sealed, ending: row.ending } : null;
+    },
+
+    async keepAiKey(familyId: string, provider: string, sealed: string, ending: string): Promise<void> {
+      const values = { provider, sealed, ending };
+      await db
+        .insert(aiKeys)
+        .values({ familyId, ...values })
+        .onConflictDoUpdate({ target: aiKeys.familyId, set: values });
+    },
+
+    async forgetAiKey(familyId: string): Promise<void> {
+      await db.delete(aiKeys).where(eq(aiKeys.familyId, familyId));
+    },
+
     // Leaving
 
     async guardianEmails(familyId: string): Promise<string[]> {
@@ -228,7 +284,7 @@ export function familyStore(db: Db) {
       return rows.map((row) => row.email);
     },
 
-    /** Removes the family and everything that hangs from it: guardians, sessions, the child, the work, the sent lesson, tablets, and codes waiting for its addresses. */
+    /** Removes the family and everything that hangs from it: guardians, sessions, the child, the work, the sent lesson, tablets, its own provider key, the times it asked for pictures, and codes waiting for its addresses. */
     async forgetFamily(familyId: string): Promise<void> {
       await db.transaction(async (tx) => {
         const emails = (await tx.select({ email: guardians.email }).from(guardians).where(eq(guardians.familyId, familyId))).map((row) => row.email);

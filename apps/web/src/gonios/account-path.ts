@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router';
 
 export const ACCOUNT_PATH = '/gonios/logariasmos';
 export const ADD_TABLET_PATH = '/gonios/logariasmos/tablet';
+export const PICTURES_PATH = '/gonios/logariasmos/eikones';
 
 const RETURN = 'epistrofi';
 

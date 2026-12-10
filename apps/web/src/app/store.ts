@@ -1,5 +1,6 @@
-import { sanitizeChildSettings, type ChildSettings, type LessonPackage, type Preparation } from '@small-bridges/domain';
+import { sanitizeChildSettings, sanitizeInterest, type ChildSettings, type LessonPackage, type Preparation } from '@small-bridges/domain';
 import type { Answer, Api } from '../api/client';
+import { findLesson } from '../content/bundled';
 import type { Recording } from '../lesson-play/recorder';
 import {
   NO_MEMBERSHIP,
@@ -21,7 +22,7 @@ import {
   type Membership,
   type TabletDb,
 } from '../storage/tablet';
-import { fetchLesson, pushAll, pushPreparation, readFamily, syncFamily, withFamily, type FamilyWork } from './account';
+import { fetchLesson, pushAll, pushPreparation, readFamily, readGenerated, readOwnKey, readPictures, syncFamily, withFamily, type FamilyWork, type Pictures } from './account';
 import { choosePicture, lessonToOpen, openDevice, resealed, startingDevice, type Device } from './device';
 
 /** Everything the app knows on this device at one moment. It is replaced, never changed in place. */
@@ -202,11 +203,15 @@ export class DeviceStore {
 
   // The guardian's side
 
+  private hold(preparation: Preparation, interest: string): void {
+    this.set({ ...this.known, interest, preparations: { ...this.known.preparations, [preparation.lessonId]: preparation } });
+    if (this.db) quietly(Promise.all([keepPreparation(this.db, preparation), writeInterest(this.db, interest)]));
+  }
+
   /** Keeps the guardian's work on a lesson: new words, or an approval. */
   readonly keep = (preparation: Preparation, interest = this.known.interest): void => {
     const changed = interest !== this.known.interest;
-    this.set({ ...this.known, interest, preparations: { ...this.known.preparations, [preparation.lessonId]: preparation } });
-    if (this.db) quietly(Promise.all([keepPreparation(this.db, preparation), writeInterest(this.db, interest)]));
+    this.hold(preparation, interest);
     if (changed) this.toAccount(() => this.api.keepInterest(interest));
     this.toAccount(() => pushPreparation(this.api, preparation));
   };
@@ -216,6 +221,27 @@ export class DeviceStore {
     const preparation = choosePicture(this.known, lessonId, interest);
     if (preparation) this.keep(preparation, interest);
     return preparation !== null;
+  };
+
+  /**
+   * Asks for a picture about what the child loves, in the guardian's own
+   * words. Only a family's account can ask, and only after everything done
+   * here before has arrived, so that nothing older lands on top of the
+   * answer. The picture is the account's already; this device keeps its copy,
+   * unapproved, and sends nothing back.
+   */
+  readonly generate = async (lessonId: string, about: string, signal?: AbortSignal): Promise<Answer<Preparation>> => {
+    const interest = sanitizeInterest(about);
+    if (!interest || !findLesson(lessonId)) return { ok: false, error: 'bad-interest' };
+    if (!this.known.membership.account) return { ok: false, error: 'signed-out' };
+    if (signal?.aborted) return { ok: false, error: 'stopped' };
+    if (!(await this.catchUp())) return { ok: false, error: this.known.membership.account ? 'offline' : 'signed-out' };
+    const answer = this.signedOut(await this.api.generate(lessonId, interest, signal));
+    if (!answer.ok) return answer;
+    const preparation = readGenerated(lessonId, (answer.value as { preparation?: unknown } | null)?.preparation);
+    if (!preparation) return { ok: false, error: 'unreadable' };
+    this.hold(preparation, interest);
+    return { ok: true, value: preparation };
   };
 
   /** Puts a prepared lesson on this device for the child. False when its picture is not approved. */
@@ -290,6 +316,22 @@ export class DeviceStore {
     if (!(await this.catchUp())) return { ok: false, error: this.known.membership.account ? 'offline' : 'signed-out' };
     return this.signedOut(await this.api.send(lessonId));
   };
+
+  /** How pictures in the guardian's own words stand for this family: how many are left, and whose key makes them. */
+  readonly pictures = async (): Promise<Answer<Pictures>> => {
+    const answer = this.signedOut(await this.api.pictures());
+    if (!answer.ok) return answer;
+    const pictures = readPictures(answer.value);
+    return pictures ? { ok: true, value: pictures } : { ok: false, error: 'offline' };
+  };
+
+  /** Gives the family's own key to the server. It is not kept on this device, and the server never gives it back. */
+  readonly keepKey = async (provider: string, key: string): Promise<Answer<Pictures['ownKey']>> => {
+    const answer = this.signedOut(await this.api.keepKey(provider, key));
+    return answer.ok ? { ok: true, value: readOwnKey((answer.value as { ownKey?: unknown } | null)?.ownKey) } : answer;
+  };
+
+  readonly forgetKey = async (): Promise<Answer<unknown>> => this.signedOut(await this.api.forgetKey());
 
   /** Deletes the family and everything it holds on the server, and signs out. */
   readonly forgetFamily = async (): Promise<Answer<unknown>> => {

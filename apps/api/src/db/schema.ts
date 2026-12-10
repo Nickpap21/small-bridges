@@ -117,3 +117,35 @@ export const devices = pgTable('devices', {
   holds: text('holds'),
   pairedAt: at('paired_at').notNull().defaultNow(),
 });
+
+/**
+ * When a family asked for a picture on the owner's key, to keep each family
+ * within its allowance (ADR 0016). A time and nothing else: not what was
+ * asked, not what came back. Rows older than the allowance's window are
+ * deleted.
+ */
+export const generations = pgTable(
+  'generations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    familyId: uuid('family_id')
+      .notNull()
+      .references(() => families.id, { onDelete: 'cascade' }),
+    madeAt: at('made_at').notNull(),
+  },
+  (table) => [index('generations_family').on(table.familyId), index('generations_made_at').on(table.madeAt)],
+);
+
+/**
+ * A family's own key for an AI provider, encrypted with a key the database
+ * does not hold (ADR 0016). `ending` is its last four characters, which is
+ * all that is ever shown of it again.
+ */
+export const aiKeys = pgTable('ai_keys', {
+  familyId: uuid('family_id')
+    .primaryKey()
+    .references(() => families.id, { onDelete: 'cascade' }),
+  provider: text('provider').notNull(),
+  sealed: text('sealed').notNull(),
+  ending: text('ending').notNull(),
+});
