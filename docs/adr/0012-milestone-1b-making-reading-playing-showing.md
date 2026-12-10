@@ -48,6 +48,6 @@ The pause between two cards is the one place where the app waits on a clock. It 
 
 - The eight stages of «παπί» can be played end to end on a tablet with no connection, and a test does exactly that.
 - A child's place now includes what they made (the colours, the placed pieces, that the chant was heard), which lines were read, and whether the object was found. It still holds no counts, times or wrong tries, and a test checks the saved data for that.
-- The tablet now holds a recording of a child's voice. It is the most sensitive thing the app keeps. Until Milestone 2 nothing can leave the device at all; before recordings are synchronised (question 12 of the plan), ADR 0007's rules for them need the owner's decisions on retention and on who may listen.
+- The tablet now holds a recording of a child's voice. It is the most sensitive thing the app keeps. Until Milestone 2 nothing can leave the device at all; before recordings are synchronised (question 11 of the plan), ADR 0007's rules for them need the owner's decisions on retention and on who may listen.
 - A scene with no good hiding place gives a game that is over at the first touch. The curriculum checker of Milestone 2 should warn about such scenes, and the scene validator may later require one.
 - Touch-to-pass-the-turn means a child can tap through the lines without reading. That is accepted: the grown-up is there, and the alternative is the app judging speech.
