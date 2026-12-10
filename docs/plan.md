@@ -1,6 +1,6 @@
 # Plan
 
-Status: **Milestone 0 merged; Milestones 1a, 1b, 2a, 2b, 2c and 3 built**, each waiting for review. The open questions at the end were answered with "the defaults are fine" on 2026-12-09, so each one now stands as its stated default.
+Status: **Milestones 0 to 3 merged; Milestone 4 built**, waiting for review. The open questions at the end were answered with "the defaults are fine" on 2026-12-09, so each one now stands as its stated default.
 
 ## Where things stand
 
@@ -138,6 +138,7 @@ The suggested list is kept, with three changes: Milestone 1 is split in two beca
 
 - Object storage introduced here (first real need). Clips travel inside the lesson package.
 - Worksheet rendered from the same scene and lesson data, print stylesheet for A4.
+- **Built.** What had to be decided is in ADR 0017. A guardian records a letter, a syllable or the word with two presses, hears it, records it again or removes it; the child hears it in the lesson wherever there is one, with no connection, and the device's voice everywhere else. With an account the clips are kept encrypted in object storage and reach the paired tablet together with the lesson; they are in the export and go with the account. The worksheet of a ready lesson is one A4 page with the approved picture as lines to colour. Three things differ from what was planned: the clips are named by the package and lie beside it, not inside it; Compose runs Garage, because MinIO's community edition is gone (ADR 0002 said the choice would be made here); and the default voice set of question 7 does not exist, so a letter nobody recorded stays silent. **Not verified:** recording and playback on a real tablet or phone (only in a desktop browser with a stand-in microphone); a clip recorded on one kind of device played on another; a real printer (only the PDF a browser makes); Garage on this machine (only in CI). **For the owner to decide:** who records the default voice (question 7), and which tablets the children use (question 4), which decides whether sounds need converting.
 
 ### 5 · Notebook
 **You can open:** as a teacher, accept an invitation and write today's note; as a parent, see it (G01) and open that lesson in one tap; after the lesson, see the home entry (G09) and write to the teacher.

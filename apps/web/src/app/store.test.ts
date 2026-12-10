@@ -1,9 +1,11 @@
 import 'fake-indexeddb/auto';
-import { approvePreparation, buildLessonPackage, type LessonPackage } from '@small-bridges/domain';
+import { approvePreparation, buildLessonPackage, readVoice, voiceItem, type LessonPackage, type VoiceClip, type VoiceItem } from '@small-bridges/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Answer, Api } from '../api/client';
 import { defaultChild, findLesson, pictureAbout } from '../content/bundled';
-import { TabletDb, readMembership, readPackage, writeMembership } from '../storage/tablet';
+import type { Recording } from '../lesson-play/recorder';
+import { TabletDb, readMembership, readPackage, readVoiceGone, readVoiceKept, writeMembership } from '../storage/tablet';
+import { fingerprint } from './fingerprint';
 import { openStore } from './store';
 
 const NOW = '2026-12-10T09:00:00Z';
@@ -11,11 +13,11 @@ const ok = (value: unknown = null): Answer<unknown> => ({ ok: true, value });
 const no = (error: string): Answer<unknown> => ({ ok: false, error });
 
 /** The lesson «πίτα» as a server would seal it for this child. */
-function sealed(child = defaultChild): LessonPackage {
+function sealed(child = defaultChild, voice: readonly VoiceClip[] = []): LessonPackage {
   const entry = findLesson('pita');
   const picture = entry && pictureAbout('pita', 'το δελτίο καιρού');
   if (!entry || !picture) throw new Error('the app ships «πίτα» with a picture about the weather report');
-  const built = buildLessonPackage({ row: entry.row, book: entry.bookTitle, object: entry.object, draft: picture.draft, approval: approvePreparation({ lessonId: 'pita', draft: picture.draft, approval: null }, NOW).approval, child });
+  const built = buildLessonPackage({ row: entry.row, book: entry.bookTitle, object: entry.object, draft: picture.draft, approval: approvePreparation({ lessonId: 'pita', draft: picture.draft, approval: null }, NOW).approval, child, voice });
   if (!built.ok) throw new Error('the lesson could not be sealed');
   return built.package;
 }
@@ -23,7 +25,10 @@ function sealed(child = defaultChild): LessonPackage {
 /** A server that answers what the test tells it to, and notes what it was asked. */
 function server() {
   const asked: string[] = [];
-  const answers: Record<string, Answer<unknown> | Promise<Answer<unknown>>> = {};
+  /** The same, with what was sent along. */
+  const calls: { name: string; args: unknown[] }[] = [];
+  type Told = Answer<unknown> | Promise<Answer<unknown>>;
+  const answers: Record<string, Told | ((...args: never[]) => Told)> = {};
   const api = new Proxy(
     {},
     {
@@ -31,13 +36,34 @@ function server() {
         (_target, name: string) =>
         (...args: unknown[]) => {
           asked.push(name);
-          const answer = answers[name] ?? (name === 'family' ? ok({ child: defaultChild, interest: null, preparations: [], sent: null, devices: [] }) : ok({ preparation: { approval: null }, email: args[0] }));
+          calls.push({ name, args });
+          const told = answers[name];
+          const answer = (typeof told === 'function' ? told(...(args as never[])) : told) ?? (name === 'family' ? ok({ child: defaultChild, interest: null, preparations: [], sent: null, devices: [], voice: [] }) : ok({ preparation: { approval: null }, email: args[0] }));
           return Promise.resolve(answer);
         },
     },
   ) as Api;
-  return { api, asked, answers };
+  return { api, asked, calls, answers };
 }
+
+/** A recording as the phone's recorder hands it over. */
+function recording(...bytes: number[]): Recording {
+  const type = 'audio/webm;codecs=opus';
+  return { sound: new Blob([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, ...bytes])], { type }), type };
+}
+function item(kind: string, text: string): VoiceItem {
+  const made = voiceItem(kind, text);
+  if (!made) throw new Error('not something a guardian records');
+  return made;
+}
+/** A clip as the family's account lists it, and the sound the server gives for it. */
+async function clipOf(kind: string, text: string, ...bytes: number[]): Promise<{ clip: VoiceClip; sound: ArrayBuffer }> {
+  const sound = await recording(...bytes).sound.arrayBuffer();
+  const [clip] = readVoice([{ kind, text, clip: await fingerprint(sound), type: 'audio/webm', size: sound.byteLength }]);
+  if (!clip) throw new Error('not a clip');
+  return { clip, sound };
+}
+const familyWith = (voice: readonly VoiceClip[]) => ok({ child: defaultChild, interest: null, preparations: [], sent: null, devices: [], voice });
 
 let db: TabletDb;
 let n = 0;
@@ -337,5 +363,254 @@ describe('a paired tablet', () => {
     const before = store.snapshot().lesson;
     expect(await store.pair('token')).toEqual({ state: 'none' });
     expect(store.snapshot().lesson).toEqual(before);
+  });
+});
+
+describe('the guardian’s recorded voice on a device with no account', () => {
+  it('is kept on the device, named by the lesson on it, and never sent anywhere', async () => {
+    const { api, asked } = server();
+    const store = await openStore(db, api, true);
+    expect(await store.recordVoice(item('letter', 'π'), recording(1, 2))).toBe(true);
+    expect(await store.recordVoice(item('word', 'παπί'), recording(3))).toBe(true);
+    const { voice, lesson } = store.snapshot();
+    expect(voice.map(({ key, type, size }) => [key, type, size])).toEqual([
+      ['letter:π', 'audio/webm', 6],
+      ['word:παπί', 'audio/webm', 5],
+    ]);
+    expect(lesson.voice).toEqual(voice);
+    expect([...(await store.lessonSounds()).keys()]).toEqual(['letter:π', 'word:παπί']);
+    expect(asked).toEqual([]);
+  });
+
+  it('is still there, in the lesson, when the app opens again', async () => {
+    const { api } = server();
+    const first = await openStore(db, api, true);
+    await first.recordVoice(item('syllable', 'πα'), recording(7));
+    const before = first.snapshot().lesson;
+    await expect.poll(async () => (await readPackage(db, 'papi'))?.id).toBe(before.id);
+
+    const again = await openStore(db, api, true);
+    expect(again.snapshot().voice.map(({ key }) => key)).toEqual(['syllable:πα']);
+    expect(again.snapshot().lesson).toEqual(before);
+    const sound = (await again.lessonSounds()).get('syllable:πα');
+    expect(new Uint8Array((await sound?.arrayBuffer()) ?? new ArrayBuffer(0))).toEqual(new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 7]));
+  });
+
+  it('a new recording takes the place of the old one, and a lesson that was on the device is sealed again', async () => {
+    const store = await openStore(db, server().api, true);
+    await store.recordVoice(item('letter', 'π'), recording(1));
+    const first = store.snapshot();
+    await store.recordVoice(item('letter', 'π'), recording(2));
+    const second = store.snapshot();
+    expect(second.voice).toHaveLength(1);
+    expect(second.voice[0]?.clip).not.toBe(first.voice[0]?.clip);
+    expect(second.lesson.id).not.toBe(first.lesson.id);
+  });
+
+  it('can be removed: the lesson no longer names it and its sound is gone', async () => {
+    const store = await openStore(db, server().api, true);
+    const plain = store.snapshot().lesson.id;
+    await store.recordVoice(item('letter', 'π'), recording(1));
+    const [clip] = store.snapshot().voice;
+    await store.forgetVoice(item('letter', 'π'));
+    expect(store.snapshot().voice).toEqual([]);
+    expect(store.snapshot().lesson.id).toBe(plain);
+    expect(clip && (await store.voiceSound(clip))).toBeNull();
+    expect(await readVoiceKept(db)).toEqual([]);
+    expect(await readVoiceGone(db)).toEqual([]);
+  });
+
+  it('does not keep what is not a recording this app can play, or one too long to be a clip', async () => {
+    const store = await openStore(db, server().api, true);
+    expect(await store.recordVoice(item('letter', 'π'), { sound: new Blob(['RIFF']), type: 'audio/wav' })).toBe(false);
+    expect(await store.recordVoice(item('letter', 'π'), { sound: new Blob([]), type: 'audio/webm' })).toBe(false);
+    expect(await store.recordVoice(item('letter', 'π'), { sound: new Blob([new Uint8Array(300 * 1024)]), type: 'audio/webm' })).toBe(false);
+    expect(store.snapshot().voice).toEqual([]);
+  });
+});
+
+describe('the guardian’s recorded voice with an account', () => {
+  async function signedIn(serverSide = server()) {
+    const store = await openStore(db, serverSide.api, true);
+    await store.signIn('maria@example.gr', '123456');
+    serverSide.asked.length = 0;
+    serverSide.calls.length = 0;
+    return { store, ...serverSide };
+  }
+
+  it('is sent to the account when it is recorded, once', async () => {
+    const { store, asked, calls } = await signedIn();
+    await store.recordVoice(item('letter', 'π'), recording(1));
+    expect(await store.catchUp()).toBe(true);
+    expect(asked).toEqual(['keepClip']);
+    expect(calls[0]?.args.slice(0, 2)).toEqual(['letter', 'π']);
+    expect(calls[0]?.args[3]).toBe('audio/webm');
+    expect((await readVoiceKept(db)).map(({ sent }) => sent)).toEqual([true]);
+    expect(await store.catchUp()).toBe(true);
+    expect(asked).toEqual(['keepClip']);
+  });
+
+  it('waits on the device when it cannot be sent, and goes when there is a connection', async () => {
+    const { store, asked, answers } = await signedIn();
+    answers.keepClip = no('offline');
+    await store.recordVoice(item('letter', 'π'), recording(1));
+    expect(await store.catchUp()).toBe(false);
+    expect((await readMembership(db)).unsent).toBe(true);
+    expect(store.snapshot().lesson.voice).toHaveLength(1);
+
+    delete answers.keepClip;
+    asked.length = 0;
+    expect(await store.catchUp()).toBe(true);
+    expect(asked).toContain('keepClip');
+    expect((await readVoiceKept(db)).map(({ sent }) => sent)).toEqual([true]);
+    expect((await readMembership(db)).unsent).toBe(false);
+  });
+
+  it('stays a clip of this device when the account will never take it', async () => {
+    const { store, asked, answers } = await signedIn();
+    answers.keepClip = no('full');
+    await store.recordVoice(item('letter', 'π'), recording(1));
+    expect(await store.catchUp()).toBe(true);
+    expect(store.snapshot().voice).toHaveLength(1);
+    expect((await readMembership(db)).unsent).toBe(false);
+    asked.length = 0;
+    await store.catchUp();
+    expect(asked).toEqual([]);
+  });
+
+  it('is removed from the account when it is removed here, also when that has to wait', async () => {
+    const { store, asked, calls, answers } = await signedIn();
+    await store.recordVoice(item('letter', 'ί'), recording(1));
+    answers.forgetClip = no('offline');
+    await store.forgetVoice(item('letter', 'ί'));
+    expect(await store.catchUp()).toBe(false);
+    expect(await readVoiceGone(db)).toEqual(['letter:ι']);
+
+    delete answers.forgetClip;
+    asked.length = 0;
+    calls.length = 0;
+    expect(await store.catchUp()).toBe(true);
+    expect(calls.filter(({ name }) => name === 'forgetClip').map(({ args }) => args)).toEqual([['letter', 'ι']]);
+    expect(await readVoiceGone(db)).toEqual([]);
+  });
+
+  it('a removal that is still waiting is overtaken by a new recording of the same thing', async () => {
+    const { store, asked, answers } = await signedIn();
+    await store.recordVoice(item('letter', 'π'), recording(1));
+    answers.forgetClip = no('offline');
+    await store.forgetVoice(item('letter', 'π'));
+    await store.catchUp();
+    await store.recordVoice(item('letter', 'π'), recording(2));
+    delete answers.forgetClip;
+    asked.length = 0;
+    expect(await store.catchUp()).toBe(true);
+    expect(asked).not.toContain('forgetClip');
+    expect(store.snapshot().voice).toHaveLength(1);
+  });
+
+  it('signing in sends what was recorded here first, then takes the family’s clips with their sounds', async () => {
+    const theirs = await clipOf('word', 'παπί', 9, 9);
+    const side = server();
+    side.answers.family = familyWith([theirs.clip]);
+    side.answers.clip = (asked: string) => (asked === theirs.clip.clip ? ok(theirs.sound) : no('no-such-clip'));
+    const store = await openStore(db, side.api, true);
+    await store.recordVoice(item('letter', 'π'), recording(1));
+    await store.signIn('maria@example.gr', '123456');
+    expect(side.asked.indexOf('keepClip')).toBeGreaterThan(-1);
+    expect(side.asked.indexOf('keepClip')).toBeLessThan(side.asked.indexOf('family'));
+    // This pretend account never lists what it was sent, so the device's own clip then goes, like any clip the family no longer has.
+    expect((await readVoiceKept(db)).map(({ clip, held }) => [clip.key, held])).toEqual([['word:παπί', true]]);
+    expect(store.snapshot().lesson.voice).toEqual([theirs.clip]);
+    const sound = (await store.lessonSounds()).get('word:παπί');
+    expect(new Uint8Array((await sound?.arrayBuffer()) ?? new ArrayBuffer(0))).toEqual(new Uint8Array(theirs.sound));
+  });
+
+  it('keeps no sound that is not exactly the one the family’s list names, and no lesson names a clip without its sound', async () => {
+    const theirs = await clipOf('word', 'παπί', 9, 9);
+    const other = await clipOf('word', 'παπί', 1, 1);
+    const side = server();
+    side.answers.family = familyWith([theirs.clip]);
+    side.answers.clip = ok(other.sound);
+    const store = await openStore(db, side.api, true);
+    await store.signIn('maria@example.gr', '123456');
+    expect(store.snapshot().voice).toEqual([]);
+    expect(store.snapshot().lesson.voice).toEqual([]);
+    expect((await readVoiceKept(db)).map(({ clip, held }) => [clip.key, held])).toEqual([['word:παπί', false]]);
+
+    // The next time the app opens with a connection, the sound is fetched.
+    side.answers.clip = ok(theirs.sound);
+    const again = await openStore(db, side.api, true);
+    expect(again.snapshot().lesson.voice).toEqual([theirs.clip]);
+  });
+
+  it('drops a clip that was removed on another device', async () => {
+    const side = server();
+    const store = await openStore(db, side.api, true);
+    await store.signIn('maria@example.gr', '123456');
+    await store.recordVoice(item('letter', 'π'), recording(1));
+    await store.catchUp();
+    // The family's list no longer has it.
+    const again = await openStore(db, side.api, true);
+    expect(again.snapshot().voice).toEqual([]);
+    expect(await readVoiceKept(db)).toEqual([]);
+  });
+});
+
+describe('a paired tablet and the guardian’s voice', () => {
+  it('fetches the sounds a lesson names before it takes the lesson', async () => {
+    const word = await clipOf('word', 'πίτα', 4, 4);
+    const side = server();
+    const pkg = sealed(defaultChild, [word.clip]);
+    side.answers.deviceLesson = ok({ package: pkg });
+    side.answers.deviceClip = (_token: string, asked: string) => (asked === word.clip.clip ? ok(word.sound) : no('no-such-clip'));
+    const store = await openStore(db, side.api, true);
+    expect(await store.pair('token-of-this-tablet')).toEqual({ state: 'lesson', word: 'πίτα' });
+    expect(side.calls.find(({ name }) => name === 'deviceClip')?.args).toEqual(['token-of-this-tablet', word.clip.clip]);
+    expect(store.snapshot().lesson).toEqual(pkg);
+    expect([...(await store.lessonSounds()).keys()]).toEqual(['word:πίτα']);
+    // It opens with the same lesson and the same clips the next time, with no connection.
+    const offline = await openStore(db, side.api, false);
+    expect(offline.snapshot().lesson).toEqual(pkg);
+  });
+
+  it('keeps the lesson it has while a sound of the new one cannot be fetched, and takes the new one when it can', async () => {
+    const word = await clipOf('word', 'πίτα', 4, 4);
+    const side = server();
+    const pkg = sealed(defaultChild, [word.clip]);
+    side.answers.deviceLesson = ok({ package: pkg });
+    side.answers.deviceClip = no('offline');
+    const store = await openStore(db, side.api, true);
+    expect(await store.pair('token-of-this-tablet')).toEqual({ state: 'offline' });
+    expect(store.snapshot().lesson.lesson.id).toBe('papi');
+    expect((await readMembership(db)).holds).toBeNull();
+    expect(side.asked).not.toContain('deviceHolds');
+
+    side.answers.deviceClip = ok(word.sound);
+    expect(await store.ask()).toEqual({ state: 'lesson', word: 'πίτα' });
+    expect(store.snapshot().lesson).toEqual(pkg);
+  });
+
+  it('does not keep a sound that is not the one the lesson names', async () => {
+    const word = await clipOf('word', 'πίτα', 4, 4);
+    const side = server();
+    side.answers.deviceLesson = ok({ package: sealed(defaultChild, [word.clip]) });
+    side.answers.deviceClip = ok(new Uint8Array([1, 2, 3, 4, 5, 6]).buffer);
+    const store = await openStore(db, side.api, true);
+    expect(await store.pair('token-of-this-tablet')).toEqual({ state: 'offline' });
+    expect(await readVoiceKept(db)).toEqual([]);
+  });
+
+  it('lets go of the clips of a lesson it no longer holds', async () => {
+    const word = await clipOf('word', 'πίτα', 4, 4);
+    const side = server();
+    side.answers.deviceLesson = ok({ package: sealed(defaultChild, [word.clip]) });
+    side.answers.deviceClip = ok(word.sound);
+    const store = await openStore(db, side.api, true);
+    await store.pair('token-of-this-tablet');
+    expect(await readVoiceKept(db)).toHaveLength(1);
+    side.answers.deviceLesson = ok({ package: sealed({ ...defaultChild, sound: 'low' }, []) });
+    await store.ask();
+    expect(await readVoiceKept(db)).toEqual([]);
+    expect(store.snapshot().lesson.voice).toEqual([]);
   });
 });

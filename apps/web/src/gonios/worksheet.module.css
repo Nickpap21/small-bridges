@@ -1,0 +1,215 @@
+/*
+ * Board «Φύλλο εργασίας»: an A4 page drawn 794 units wide and 1123 high.
+ * A unit is a pixel on the board. Here the page is as wide as the room it is
+ * given, on a phone or on paper, and every size on it is counted in units, so
+ * the small view and the printed page are the same page.
+ */
+.preview,
+.paper {
+  container-type: inline-size;
+  width: 100%;
+}
+
+.preview {
+  margin-top: 16px;
+  border: 1px solid var(--paper-edge-1);
+  box-shadow: var(--shadow-flat);
+}
+
+/* The page that goes to the printer waits outside the app's own page. */
+.paper {
+  display: none;
+}
+
+.sheet {
+  --u: calc(100cqw / 794);
+
+  display: flex;
+  flex-direction: column;
+  gap: calc(22 * var(--u));
+  width: 100cqw;
+  height: calc(1123 * var(--u));
+  padding: calc(56 * var(--u));
+  overflow: hidden;
+  background: var(--white);
+  color: var(--print-ink);
+  font-family: var(--font-ui);
+  font-size: calc(18 * var(--u));
+  line-height: 1.3;
+}
+
+.sheet p,
+.sheet ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: calc(24 * var(--u));
+  padding-bottom: calc(10 * var(--u));
+  border-bottom: calc(2 * var(--u)) solid var(--print-ink);
+}
+
+.name {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(10 * var(--u));
+  font-weight: 700;
+}
+
+.blank {
+  width: calc(260 * var(--u));
+  border-bottom: calc(2 * var(--u)) solid var(--print-ink);
+}
+
+.subject {
+  font-size: calc(16 * var(--u));
+  font-weight: 600;
+}
+
+.task {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+}
+
+.task h2 {
+  font-size: calc(18 * var(--u));
+  line-height: calc(24 * var(--u));
+  font-weight: 800;
+}
+
+.picture {
+  align-self: center;
+  width: calc(364 * var(--u));
+  border: calc(2 * var(--u)) solid var(--print-ink);
+}
+
+/* Lines to write on: a dashed one for the height of a small letter, a solid one to stand on. */
+.traceLine,
+.writeLine {
+  position: relative;
+}
+
+.traceLine::before,
+.traceLine::after,
+.writeLine::before,
+.writeLine::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+.traceLine::before,
+.writeLine::before {
+  border-top: calc(1.5 * var(--u)) dashed var(--print-rule);
+}
+
+.traceLine::after,
+.writeLine::after {
+  border-top: calc(2 * var(--u)) solid var(--print-ink);
+}
+
+.traceLine {
+  height: calc(110 * var(--u));
+}
+
+.traceLine::before {
+  top: calc(42 * var(--u));
+}
+
+.traceLine::after {
+  top: calc(87 * var(--u));
+}
+
+/* Drawn in the units of the board: the letters stand on the solid line. */
+.traceWord {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--print-trace);
+  font-size: 84px;
+  font-weight: 600;
+  letter-spacing: 4px;
+  word-spacing: 40px;
+}
+
+.writeLine {
+  height: calc(80 * var(--u));
+}
+
+.writeLine::before {
+  top: calc(26 * var(--u));
+}
+
+.writeLine::after {
+  top: calc(58 * var(--u));
+}
+
+.join,
+.choices {
+  display: flex;
+  height: calc(56 * var(--u));
+  font-size: calc(40 * var(--u));
+  line-height: 1;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.join {
+  align-items: flex-end;
+  gap: calc(16 * var(--u));
+}
+
+.choices {
+  align-items: center;
+  gap: calc(70 * var(--u));
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  font-size: calc(12 * var(--u));
+  color: var(--print-note);
+}
+
+.mark {
+  width: calc(44 * var(--u));
+  height: auto;
+}
+
+@page worksheet {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  :global(body):has(> .paper) {
+    background: var(--white);
+  }
+
+  :global(body):has(> .paper) > :global(#root) {
+    display: none;
+  }
+
+  .paper {
+    display: block;
+    page: worksheet;
+  }
+
+  /* A hair shorter than the paper, so that rounding never asks for a second sheet. */
+  .paper .sheet {
+    height: calc(1120 * var(--u));
+    break-inside: avoid;
+    print-color-adjust: exact;
+  }
+}

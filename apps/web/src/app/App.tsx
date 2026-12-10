@@ -4,11 +4,13 @@ import { ACCOUNT_PATH, ADD_TABLET_PATH, PICTURES_PATH } from '../gonios/account-
 import { AccountPage } from '../gonios/AccountPage';
 import { AddTablet } from '../gonios/AddTablet';
 import { ChildName } from '../gonios/ChildName';
-import { NAME_PATH, ORDER_PATH } from '../gonios/ChildSettings';
+import { NAME_PATH, ORDER_PATH, VOICE_PATH } from '../gonios/ChildSettings';
 import { Notebook } from '../gonios/Notebook';
 import { PicturesPage } from '../gonios/PicturesPage';
 import { PrepareLesson } from '../gonios/PrepareLesson';
 import { StageOrder } from '../gonios/StageOrder';
+import { VoicePage } from '../gonios/VoicePage';
+import { WorksheetPage } from '../gonios/WorksheetPage';
 import { LessonPage } from '../paidi/LessonPage';
 import { DEVICE_PATH, DevicePage } from './DevicePage';
 import { Home } from './Home';
@@ -31,6 +33,9 @@ const router = createBrowserRouter([
   { path: '/gonios/paidi', element: <Notebook tab="child" /> },
   { path: NAME_PATH, element: <ChildName /> },
   { path: ORDER_PATH, element: <StageOrder /> },
+  { path: VOICE_PATH, element: <VoicePage /> },
+  { path: '/gonios/mathimata/:lessonId/foni', element: <VoicePage /> },
+  { path: '/gonios/mathimata/:lessonId/fyllo', element: <WorksheetPage /> },
   { path: ACCOUNT_PATH, element: <AccountPage /> },
   { path: ADD_TABLET_PATH, element: <AddTablet /> },
   { path: PICTURES_PATH, element: <PicturesPage /> },

@@ -15,6 +15,13 @@
       "when": 1796900288705,
       "tag": "0001_ai-pictures",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796904796035,
+      "tag": "0002_voice-clips",
+      "breakpoints": true
     }
   ]
 }

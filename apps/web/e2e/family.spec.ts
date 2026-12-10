@@ -37,7 +37,7 @@ test.describe('a device with no account', () => {
     await expect(page).toHaveURL(new RegExp(`${ACCOUNT}$`));
     await expect(title(page)).toHaveText('Λογαριασμός οικογένειας');
     await expect(page.getByRole('main')).toContainText('Χωρίς λογαριασμό, όλα μένουν σε αυτή τη συσκευή');
-    await expect(page.getByRole('main')).toContainText('κρατάμε το email σου, το μικρό όνομα και τις ρυθμίσεις του παιδιού, τι αγαπά, τα μαθήματα που ετοιμάζεις και πότε ζήτησες εικόνες από δικά σου λόγια. Τίποτε άλλο.');
+    await expect(page.getByRole('main')).toContainText('κρατάμε το email σου, το μικρό όνομα και τις ρυθμίσεις του παιδιού, τι αγαπά, τα μαθήματα που ετοιμάζεις, τις ηχογραφήσεις της φωνής σου και πότε ζήτησες εικόνες από δικά σου λόγια. Τίποτε άλλο.');
     await expect(page.getByRole('button', { name: 'Στείλε μου κωδικό' })).toBeDisabled();
     await expectAccessible(page);
     await expectFingerSized(page);

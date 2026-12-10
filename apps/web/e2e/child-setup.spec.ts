@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PATATA, board, card, goButton, kept, listen, prepareAndOpen, said, walkTo } from './support/lesson';
+import { PATATA, board, card, goButton, kept, listen, prepareAndOpen, said, stored, walkTo } from './support/lesson';
 import { expectAccessible, expectFingerSized, expectNoScore, expectNothingCutOff, expectStillAndPlain } from './support/rules';
 
 /**
@@ -194,6 +194,8 @@ test('a longer word fits the board with keys too', async ({ page }) => {
   test.slow();
   await page.goto('/gonios/paidi');
   await page.getByRole('group', { name: 'ΠΩΣ ΓΡΑΦΕΙ' }).getByRole('button', { name: 'Πλήκτρα' }).click();
+  // The page is left by its address next; the device must have kept the choice first.
+  await expect.poll(async () => JSON.stringify(await stored(page, 'settings', 'child'))).toContain('"writingMode":"keyboard"');
   await prepareAndOpen(page, 'πατάτα', 'Τρένα');
   await walkTo(page, 'made', undefined, PATATA);
   await goButton(page).click();

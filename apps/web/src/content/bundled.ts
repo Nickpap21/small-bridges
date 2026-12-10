@@ -14,6 +14,7 @@ import {
   type DraftCheck,
   type LessonObject,
   type LessonPackage,
+  type VoiceClip,
   type LessonRow,
 } from '@small-bridges/domain';
 import book from '@small-bridges/content/books/glossa-a/book.json';
@@ -130,12 +131,12 @@ const firstPicture = pictureAbout(firstLesson.lesson.id, demoNote.interest) ?? f
 export const bundledLesson: BundledLesson & BundledPicture = { ...firstLesson, ...firstPicture };
 
 /** A lesson sealed for one child. Null when the picture is not approved as it stands. */
-export function buildPackage(lesson: BundledLesson, picture: { draft: Draft; approval: Approval | null }, child: ChildSettings): LessonPackage | null {
-  const built = buildLessonPackage({ row: lesson.row, book: lesson.bookTitle, object: lesson.object, draft: picture.draft, approval: picture.approval, child });
+export function buildPackage(lesson: BundledLesson, picture: { draft: Draft; approval: Approval | null }, child: ChildSettings, voice: readonly VoiceClip[] = []): LessonPackage | null {
+  const built = buildLessonPackage({ row: lesson.row, book: lesson.bookTitle, object: lesson.object, draft: picture.draft, approval: picture.approval, child, voice });
   return built.ok ? built.package : null;
 }
 
-/** The starting lesson, sealed for this child. */
-export function buildBundledPackage(child: ChildSettings): LessonPackage {
-  return buildPackage(bundledLesson, bundledLesson, child) ?? fail('lesson package', 'not approved');
+/** The starting lesson, sealed for this child, with the family's voice clips if it has any. */
+export function buildBundledPackage(child: ChildSettings, voice: readonly VoiceClip[] = []): LessonPackage {
+  return buildPackage(bundledLesson, bundledLesson, child, voice) ?? fail('lesson package', 'not approved');
 }

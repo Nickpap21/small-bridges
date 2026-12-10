@@ -17,9 +17,12 @@ const PAGES = [
   // The class lesson comes with a picture the team checked, so these two pages open on a new device.
   '/gonios/mathimata/papi/proepiskopisi',
   '/gonios/mathimata/papi/etoimo',
+  '/gonios/mathimata/papi/foni',
+  '/gonios/mathimata/papi/fyllo',
   '/gonios/paidi',
   '/gonios/paidi/onoma',
   '/gonios/paidi/seira',
+  '/gonios/paidi/foni',
   '/gonios/logariasmos',
   '/gonios/logariasmos/eikones',
   '/syskevi',

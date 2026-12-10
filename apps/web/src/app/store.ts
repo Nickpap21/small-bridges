@@ -1,29 +1,51 @@
-import { sanitizeChildSettings, sanitizeInterest, type ChildSettings, type LessonPackage, type Preparation } from '@small-bridges/domain';
+import {
+  CLIP_MAX_BYTES,
+  readClipType,
+  readVoice,
+  readVoiceClip,
+  sanitizeChildSettings,
+  sanitizeInterest,
+  type ChildSettings,
+  type LessonPackage,
+  type Preparation,
+  type VoiceClip,
+  type VoiceItem,
+} from '@small-bridges/domain';
 import type { Answer, Api } from '../api/client';
 import { findLesson } from '../content/bundled';
 import type { Recording } from '../lesson-play/recorder';
 import {
   NO_MEMBERSHIP,
   emptyDevice,
+  expectVoiceClip,
   forgetOldRecordings,
   forgetRecording,
+  forgetVoiceClip,
   keepPreparation,
   keepRecording,
+  keepVoiceClip,
+  markVoiceSent,
   readMembership,
   readRecording,
   readRun,
+  readVoiceGone,
+  readVoiceKept,
+  readVoiceSound,
   replacePreparations,
   storePackage,
+  voiceKeyParts,
   writeChild,
   writeCurrent,
   writeInterest,
   writeMembership,
   writeRun,
+  writeVoiceGone,
   type Membership,
   type TabletDb,
 } from '../storage/tablet';
 import { fetchLesson, pushAll, pushPreparation, readFamily, readGenerated, readOwnKey, readPictures, syncFamily, withFamily, type FamilyWork, type Pictures } from './account';
 import { choosePicture, lessonToOpen, openDevice, resealed, startingDevice, type Device } from './device';
+import { canFingerprint, fingerprint } from './fingerprint';
 
 /** Everything the app knows on this device at one moment. It is replaced, never changed in place. */
 export interface Known extends Device {
@@ -41,12 +63,81 @@ function quietly(work: Promise<unknown>): void {
   work.catch((error: unknown) => console.error(error));
 }
 
-/** Puts a lesson that arrived on the device, with the child's settings it was sealed for. */
-async function receive(db: TabletDb, api: Api, known: Known, pkg: LessonPackage, token: string): Promise<Known> {
+const DONE: Answer<unknown> = { ok: true, value: null };
+
+/** Refusals that the same clip will meet every time. It is not sent again; it stays a clip of this device. */
+const NEVER = ['bad-item', 'bad-type', 'bad-sound', 'too-large', 'full'];
+
+/** The clips whose sound this device holds: the ones a lesson put on it can name. */
+async function heldVoice(db: TabletDb): Promise<VoiceClip[]> {
+  return (await readVoiceKept(db)).filter(({ held }) => held).map(({ clip }) => clip);
+}
+
+/** Sends one clip of the guardian's voice to the account, and notes that it arrived. */
+async function sendClip(db: TabletDb | null, api: Api, clip: VoiceClip, sound: Blob): Promise<Answer<unknown>> {
+  const answer = await api.keepClip(clip.kind, clip.text, sound, clip.type);
+  const final = answer.ok || NEVER.includes(answer.error);
+  if (final && db) await markVoiceSent(db, clip);
+  return final ? DONE : answer;
+}
+
+/** Tells the account that a clip was removed here. */
+async function sendGone(db: TabletDb | null, api: Api, key: string): Promise<Answer<unknown>> {
+  const parts = voiceKeyParts(key);
+  const answer = parts ? await api.forgetClip(parts.kind, parts.text) : DONE;
+  if (answer.ok && db) await writeVoiceGone(db, (await readVoiceGone(db)).filter((gone) => gone !== key));
+  return answer;
+}
+
+/** Sends every recording and every removal that has not reached the account. Stops at the first that does not arrive. */
+async function sendVoice(db: TabletDb, api: Api): Promise<Answer<unknown>> {
+  for (const key of await readVoiceGone(db)) {
+    const answer = await sendGone(db, api, key);
+    if (!answer.ok) return answer;
+  }
+  for (const { clip, sent } of await readVoiceKept(db)) {
+    const sound = sent ? null : await readVoiceSound(db, clip);
+    const answer = sound ? await sendClip(db, api, clip, sound) : DONE;
+    if (!answer.ok) return answer;
+  }
+  return DONE;
+}
+
+/**
+ * Fetches the sounds this device does not hold yet. A sound is kept only if
+ * it is exactly the one named: the right size and the right fingerprint.
+ * True when the device now holds every one of them.
+ */
+async function fetchVoice(db: TabletDb, clips: readonly VoiceClip[], fetchOne: (fingerprint: string) => Promise<Answer<ArrayBuffer>>): Promise<boolean> {
+  let complete = true;
+  for (const clip of clips) {
+    if (await readVoiceSound(db, clip)) continue;
+    const answer = canFingerprint() ? await fetchOne(clip.clip) : null;
+    if (answer?.ok && answer.value.byteLength === clip.size && (await fingerprint(answer.value)) === clip.clip) {
+      await keepVoiceClip(db, clip, new Blob([answer.value], { type: clip.type }), true);
+    } else {
+      complete = false;
+    }
+  }
+  return complete;
+}
+
+/**
+ * Puts a lesson that arrived on the device, with the child's settings it was
+ * sealed for. The sounds it names are fetched first; a lesson whose sounds
+ * are not all here is not put in place (null), and the tablet keeps what it
+ * has until the next time it asks.
+ */
+async function receive(db: TabletDb, api: Api, known: Known, pkg: LessonPackage, token: string): Promise<Known | null> {
+  if (!(await fetchVoice(db, pkg.voice, (clip) => api.deviceClip(token, clip)))) return null;
+  // A tablet that is only a tablet keeps the clips of the lesson it holds and no others.
+  if (!known.membership.account) {
+    for (const { clip } of await readVoiceKept(db)) if (!pkg.voice.some((named) => named.key === clip.key)) await forgetVoiceClip(db, clip.key);
+  }
   await Promise.all([storePackage(db, pkg), writeCurrent(db, pkg.lesson.id), writeChild(db, pkg.child), writeMembership(db, { holds: pkg.id })]);
   // So the guardian's phone can show that the lesson is on the tablet. Nothing depends on it arriving.
   void api.deviceHolds(token, pkg.id);
-  return { ...known, child: pkg.child, lesson: pkg, membership: { ...known.membership, holds: pkg.id } };
+  return { ...known, child: pkg.child, lesson: pkg, voice: await heldVoice(db), membership: { ...known.membership, holds: pkg.id } };
 }
 
 /** A paired tablet asks for its lesson. A tablet that was removed is emptied. */
@@ -62,12 +153,23 @@ async function askForLesson(db: TabletDb, api: Api, known: Known): Promise<{ kno
   if (fetched.state !== 'lesson') return { known, received: fetched };
   const received: Received = { state: 'lesson', word: fetched.package.lesson.word };
   if (fetched.package.id === membership.holds) return { known, received };
-  return { known: await receive(db, api, known, fetched.package, membership.link), received };
+  const next = await receive(db, api, known, fetched.package, membership.link);
+  return next ? { known: next, received } : { known, received: { state: 'offline' } };
 }
 
-/** Keeps the family's work on the device in place of the device's own. */
-async function adopt(db: TabletDb, known: Known, family: FamilyWork): Promise<Known> {
-  const next = withFamily(known, family);
+/**
+ * Keeps the family's work on the device in place of the device's own. Of the
+ * guardian's voice, the device ends up with the family's clips: sounds it
+ * already has stay, the others are fetched, and a clip that was removed on
+ * another device is removed here.
+ */
+async function adopt(db: TabletDb, api: Api, known: Known, family: FamilyWork): Promise<Known> {
+  for (const { clip, sent } of await readVoiceKept(db)) {
+    if (sent && !family.voice.some((theirs) => theirs.key === clip.key)) await forgetVoiceClip(db, clip.key);
+  }
+  for (const clip of family.voice) await expectVoiceClip(db, clip);
+  await fetchVoice(db, family.voice, (clip) => api.clip(clip));
+  const next = withFamily(known, family, await heldVoice(db));
   await Promise.all([
     writeChild(db, next.child),
     writeInterest(db, next.interest),
@@ -82,6 +184,8 @@ async function adopt(db: TabletDb, known: Known, family: FamilyWork): Promise<Kn
 async function askForFamily(db: TabletDb, api: Api, known: Known, still: () => boolean): Promise<Known> {
   const { membership } = known;
   if (!membership.account) return known;
+  // Recordings made here that the account does not have yet go first, so that the family's list includes them.
+  await sendVoice(db, api);
   const synced = await syncFamily(api, known, membership.unsent);
   if (synced.state === 'offline' || !still()) return known;
   if (synced.state === 'signed-out') {
@@ -89,7 +193,7 @@ async function askForFamily(db: TabletDb, api: Api, known: Known, still: () => b
     await writeMembership(db, { account: null });
     return { ...known, membership: { ...membership, account: null } };
   }
-  return adopt(db, known, synced.family);
+  return adopt(db, api, known, synced.family);
 }
 
 /**
@@ -136,6 +240,8 @@ export class DeviceStore {
   private known: Known;
   private readonly listeners = new Set<() => void>();
   private sending: Promise<unknown> = Promise.resolve();
+  /** The guardian's clips on a device whose storage could not be opened: kept until the page closes. */
+  private readonly unstored = new Map<string, { clip: VoiceClip; sound: Blob }>();
 
   constructor(
     private readonly db: TabletDb | null,
@@ -182,7 +288,7 @@ export class DeviceStore {
   readonly changeChild = (change: Partial<ChildSettings>): void => {
     const child = sanitizeChildSettings({ ...this.known.child, ...change });
     if (!child) return;
-    const again = resealed(this.known.lesson, child);
+    const again = resealed(this.known.lesson, child, this.known.voice);
     this.set({ ...this.known, child, lesson: again });
     if (this.db) quietly(Promise.all([writeChild(this.db, child), storePackage(this.db, again)]));
     this.toAccount(() => this.api.keepChild(child));
@@ -201,7 +307,75 @@ export class DeviceStore {
 
   readonly forgetRecording = (): Promise<void> => (this.db ? forgetRecording(this.db, this.known.lesson.lesson.id) : Promise.resolve());
 
+  /** The sounds the lesson on this device names, by the key of what they say. Read once, when the lesson opens. */
+  readonly lessonSounds = async (): Promise<ReadonlyMap<string, Blob>> => {
+    const sounds = new Map<string, Blob>();
+    for (const clip of this.known.lesson.voice) {
+      const sound = await this.voiceSound(clip);
+      if (sound) sounds.set(clip.key, sound);
+    }
+    return sounds;
+  };
+
   // The guardian's side
+
+  /** The lesson on this device, sealed again with the guardian's clips as they are now. */
+  private withVoice(voice: readonly VoiceClip[]): void {
+    const lesson = resealed(this.known.lesson, this.known.child, voice);
+    this.set({ ...this.known, voice, lesson });
+    if (this.db) quietly(storePackage(this.db, lesson));
+  }
+
+  /**
+   * Keeps a recording of the guardian saying a letter, a syllable or a word,
+   * in place of the one before it. False when it cannot be kept: it is not a
+   * sound file this app knows, or it is longer than a clip can be.
+   */
+  readonly recordVoice = async (item: VoiceItem, recording: Recording): Promise<boolean> => {
+    const { sound } = recording;
+    const type = readClipType(recording.type);
+    if (!type || sound.size < 1 || sound.size > CLIP_MAX_BYTES || !canFingerprint()) return false;
+    const clip = readVoiceClip({ kind: item.kind, text: item.text, clip: await fingerprint(await sound.arrayBuffer()), type, size: sound.size });
+    if (!clip) return false;
+    try {
+      if (this.db) {
+        await keepVoiceClip(this.db, clip, sound, false);
+        // A removal of the clip that was there before is overtaken by this one.
+        await writeVoiceGone(
+          this.db,
+          (await readVoiceGone(this.db)).filter((gone) => gone !== clip.key),
+        );
+      } else {
+        this.unstored.set(clip.key, { clip, sound });
+      }
+    } catch (error) {
+      console.error(error);
+      return false;
+    }
+    this.withVoice(readVoice([...this.known.voice, clip]));
+    this.toAccount(() => sendClip(this.db, this.api, clip, sound));
+    return true;
+  };
+
+  /** Removes the guardian's clip. The device says that letter, syllable or word again. */
+  readonly forgetVoice = async (item: VoiceItem): Promise<void> => {
+    const { key } = item;
+    if (this.db) {
+      await forgetVoiceClip(this.db, key);
+      if (this.known.membership.account) await writeVoiceGone(this.db, [...(await readVoiceGone(this.db)), key]);
+    } else {
+      this.unstored.delete(key);
+    }
+    this.withVoice(this.known.voice.filter((clip) => clip.key !== key));
+    this.toAccount(() => sendGone(this.db, this.api, key));
+  };
+
+  /** The sound of a clip, to play it. Null when this device does not hold that recording. */
+  readonly voiceSound = (clip: VoiceClip): Promise<Blob | null> => {
+    if (this.db) return readVoiceSound(this.db, clip).catch(() => null);
+    const kept = this.unstored.get(clip.key);
+    return Promise.resolve(kept?.clip.clip === clip.clip ? kept.sound : null);
+  };
 
   private hold(preparation: Preparation, interest: string): void {
     this.set({ ...this.known, interest, preparations: { ...this.known.preparations, [preparation.lessonId]: preparation } });
@@ -294,7 +468,8 @@ export class DeviceStore {
     const { account, unsent } = this.known.membership;
     if (!account) return false;
     if (!unsent) return true;
-    const pushed = this.signedOut(await pushAll(this.api, this.known));
+    let pushed = this.signedOut(await pushAll(this.api, this.known));
+    if (pushed.ok && this.db) pushed = this.signedOut(await sendVoice(this.db, this.api));
     if (pushed.ok) this.remember({ unsent: false });
     return pushed.ok;
   };

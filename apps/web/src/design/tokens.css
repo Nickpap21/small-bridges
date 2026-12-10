@@ -46,6 +46,12 @@
   --pot-shade: rgba(38, 50, 71, 0.18);
   --cut: rgba(38, 50, 71, 0.3);
 
+  /* the printed worksheet: black on white, grey for what is written over */
+  --print-ink: #1a1a1a;
+  --print-rule: #8c8c8c;
+  --print-trace: #bdbdbd;
+  --print-note: #6b6b6b;
+
   /* shadows: paper has a thickness (the stacked edges) and a height above the desk */
   --shade: 60, 45, 25;
   --paper-edges: 0 1px 0 var(--paper-edge-1), 0 3px 0 var(--paper-edge-2), 0 4px 0 var(--paper-edge-3);

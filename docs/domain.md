@@ -47,7 +47,10 @@ Glossary and module boundaries for Μικρές Γέφυρες. Code is English;
 | Own key | δικό σου κλειδί | A provider key a family brings instead of using the owner's. Encrypted on the server, used only there, and never shown again beyond whose it is and its last four characters. |
 | Approval | το εγκρίνω | A guardian's explicit decision on one exact draft. Any edit clears it. |
 | Preparation | — | A lesson being made ready for one child: the draft that was proposed and, once given, the guardian's approval. What the guardian's pages work on. The guardian may reword the sentence and the caption; the picture, the tag and the lesson's word are not theirs to change. |
-| Lesson package | — | The immutable, self-contained bundle sent to the tablet: lesson, approved draft, child settings snapshot, voice clips, book-page choice. Everything a run needs offline. |
+| Voice clip | η φωνή σου | A guardian's recording of one sound: a letter, a syllable or a word. It belongs to the sound, not to a lesson (`letter:π`, `syllable:πα`, `word:παπί`), so one «π» serves every lesson. A new recording takes the place of the one before it. Sentences are not recorded. |
+| Fingerprint | — | The SHA-256 of a clip's sound file. It names the exact recording: a package lists fingerprints, a device fetches sounds by them and checks what it got against them. |
+| Lesson package | — | The immutable, self-contained bundle sent to the tablet: lesson, approved draft, child settings snapshot, the family's voice clips for what the lesson says (named by fingerprint; the sounds lie beside the package), book-page choice. Everything a run needs offline. A device puts a package in place only when it holds every sound it names. |
+| Worksheet | φύλλο εργασίας | The lesson on one A4 page: the approved picture as lines to colour, the word to write over, its syllables to join, the word to find among the others, and lines to write on. Made from the lesson and the picture, by the code that draws them on the tablet. |
 
 ### Playing a lesson
 
@@ -118,7 +121,7 @@ curriculum ──▶ family ──▶ lesson-preparation ──▶ lesson-play �
 Owns books, units, lessons, goals, target words, allowed letters, distractors, book-page references, the lesson-object catalogue, and Greek text helpers (syllables, accents, upper-casing without tonos, article forms). Read-only at runtime; authored as data files a teacher can fill in (ADR 0008). Knows nothing about children.
 
 ### family
-Owns the family, guardians, the child profile (name forms, token, writing mode, stage order, sound and motion levels), paired devices, the guardian's voice clips, AI usage and the optional own API key, export and deletion. Ports: `FamilyRepository`, `BlobStore`, `SecretBox` (encrypt/decrypt), `Mailer`.
+Owns the family, guardians, the child profile (name forms, token, writing mode, stage order, sound and motion levels), paired devices, the guardian's voice clips, AI usage and the optional own API key, export and deletion. Ports: `FamilyRepository`, `ObjectStore` (the sounds of the voice clips, ADR 0017), `SecretBox` (encrypt/decrypt), `Mailer`.
 
 ### lesson-preparation
 Owns interests, drafts, scene validation, approval, and building lesson packages. Ports: `LessonGenerator` (ADR 0005), `DraftRepository`, `PackageStore`. Uses curriculum (the lesson) and family (the child's settings snapshot, voice clips, usage cap).

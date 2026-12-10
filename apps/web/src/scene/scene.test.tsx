@@ -5,6 +5,8 @@ import { ColouringSvg } from './ColouringSvg';
 import { LessonObjectSvg } from './LessonObjectSvg';
 import { SceneSvg } from './SceneSvg';
 import { bundledLesson } from '../content/bundled';
+import { WorksheetSheet } from '../gonios/WorksheetPage';
+import '../i18n';
 
 const picture = { scene: bundledLesson.draft.scene, object: bundledLesson.object, description: bundledLesson.draft.description };
 
@@ -44,6 +46,17 @@ describe('the lesson object', () => {
     expect(objectGeometry(hiding)).toEqual(expected);
   });
 
+  it('is the same drawing on the printed worksheet, as lines in the picture and in colour at the foot of the page', () => {
+    const expected = objectGeometry(alone);
+    const sheet = renderToStaticMarkup(<WorksheetSheet lesson={bundledLesson.lesson} object={picture.object} draft={bundledLesson.draft} />);
+    const drawn = [...sheet.matchAll(/<g[^>]*data-lesson-object="duck"[^>]*>.*?<\/g>/gs)].map(([group]) => group);
+    expect(drawn).toHaveLength(2);
+    for (const group of drawn) expect(objectGeometry(group)).toEqual(expected);
+    // The picture to colour is black lines on white; only the small object at the foot keeps its colours.
+    const [toColour = ''] = sheet.split('<footer');
+    expect([...new Set([...toColour.matchAll(/#[0-9A-Fa-f]{6}/g)].map(([hex]) => hex.toUpperCase()))].sort()).toEqual(['#1A1A1A', '#FFFFFF']);
+  });
+
   it('is placed by the scene, never drawn by it', () => {
     expect(picture.scene.objects.some((o) => o.word === 'παπί')).toBe(false);
     expect(inPicture.match(/data-lesson-object/g)).toHaveLength(1);
@@ -70,6 +83,24 @@ describe('a drawn scene', () => {
     const outline = renderToStaticMarkup(<SceneSvg scene={picture.scene} object={picture.object} mode="outline" label="x" />);
     const used = new Set([...outline.matchAll(/#[0-9A-Fa-f]{6}/g)].map(([hex]) => hex.toUpperCase()));
     expect([...used].sort()).toEqual(['#263247', '#FFFFFF']);
+  });
+});
+
+describe('the printed worksheet', () => {
+  const sheet = renderToStaticMarkup(<WorksheetSheet lesson={bundledLesson.lesson} object={picture.object} draft={bundledLesson.draft} />);
+  const text = sheet.replace(/<svg.*?<\/svg>/gs, '').replace(/<[^>]+>/g, '|');
+
+  it('carries the lesson\'s own word, syllables and other words, and nothing to count or time', () => {
+    expect(text).toContain('Γλώσσα Α΄ · παπί');
+    expect(sheet).toContain('>παπί παπί</text>');
+    expect(text).toContain('|πα + πί =|');
+    expect(text).toContain('Κυκλώνω τη λέξη «παπί».');
+    for (const word of ['παπί', ...bundledLesson.lesson.otherWords]) expect(text).toContain(`|${word}|`);
+    expect(text).not.toMatch(/\d+\s*\/\s*\d+|βαθμ|πόντ|λεπτά/);
+  });
+
+  it('describes the picture for a screen reader', () => {
+    expect(sheet).toContain('aria-label="Η εικόνα του μαθήματος για χρωμάτισμα"');
   });
 });
 

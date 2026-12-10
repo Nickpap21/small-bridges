@@ -7,6 +7,8 @@ import { fakeGenerator } from './generation/fake';
 import { createVault } from './generation/vault';
 import { memoryMailer } from './mailer';
 import { createSecrets } from './secrets';
+import { createClips } from './voice/clips';
+import { memoryObjects } from './voice/objects';
 
 const CONTENT = join(import.meta.dirname, '../../../content');
 
@@ -22,6 +24,7 @@ export async function testServer(pictures: Partial<PicturesDeps> = {}) {
   const clock = { now: Date.UTC(2026, 11, 10, 9, 0) };
   const key = 'a key for tests, thirty-two characters long';
   const fake = fakeGenerator();
+  const objects = memoryObjects();
   const app = createApp({
     checkDatabase: () => Promise.resolve(),
     family: {
@@ -31,6 +34,7 @@ export async function testServer(pictures: Partial<PicturesDeps> = {}) {
       library: loadLibrary(CONTENT),
       now: () => clock.now,
       secureCookies: true,
+      clips: createClips(objects, key),
       pictures: { owner: fake, service: 'fake', withKey: () => fake, providers: ['anthropic', 'openai', 'google'], vault: createVault(key), dailyCap: 20, dailyCeiling: 500, ...pictures },
     },
   });
@@ -39,15 +43,17 @@ export async function testServer(pictures: Partial<PicturesDeps> = {}) {
     let cookie: string | undefined;
     let bearer: string | undefined;
     const call = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}, signal?: AbortSignal) => {
+      // A sound file goes as it is; anything else goes as JSON.
+      const sound = body instanceof Uint8Array;
       const response = await app.request(path, {
         method,
         headers: {
-          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+          ...(body === undefined || sound ? {} : { 'content-type': 'application/json' }),
           ...(cookie ? { cookie } : {}),
           ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
           ...headers,
         },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(body === undefined ? {} : { body: sound ? body : JSON.stringify(body) }),
         ...(signal ? { signal } : {}),
       });
       const set = response.headers.get('set-cookie');
@@ -59,6 +65,8 @@ export async function testServer(pictures: Partial<PicturesDeps> = {}) {
       post: (path: string, body: unknown = {}, headers?: Record<string, string>) => call('POST', path, body, headers),
       put: (path: string, body: unknown) => call('PUT', path, body),
       delete: (path: string) => call('DELETE', path),
+      /** Sends a sound file, as the guardian's page does after a recording. */
+      upload: (path: string, sound: Uint8Array, type: string, headers: Record<string, string> = {}) => call('PUT', path, sound, { 'content-type': type, ...headers }),
       raw: call,
       hasCookie: () => cookie !== undefined,
       holdToken: (token: string) => {
@@ -72,5 +80,5 @@ export async function testServer(pictures: Partial<PicturesDeps> = {}) {
     };
   }
 
-  return { app, db, mailer, clock, visitor };
+  return { app, db, mailer, clock, objects, visitor };
 }

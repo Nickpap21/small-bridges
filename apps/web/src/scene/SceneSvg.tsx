@@ -8,6 +8,8 @@ interface Props {
   scene: Scene;
   object: LessonObject;
   mode?: DrawMode;
+  /** The colour of the lines of an outline drawing, when not the ink of the screen. */
+  ink?: string;
   /** What a screen reader says about the picture. Without it the picture is decoration (a puzzle piece, a faint guide). */
   label?: string;
   /** Where the lesson object stands, when not where the scene puts it (hide-and-seek). */
@@ -29,7 +31,7 @@ export const LIFT = { dx: -48, dy: 20 } as const;
  * comes from the catalogue and is placed where the scene says, so it is the
  * same drawing in every picture.
  */
-export function SceneSvg({ scene, object, mode = 'picture', label, placement = scene.lessonObject, behind = null, lifted = null, part, className }: Props) {
+export function SceneSvg({ scene, object, mode = 'picture', ink, label, placement = scene.lessonObject, behind = null, lifted = null, part, className }: Props) {
   const id = useId();
   const shadow = mode === 'picture' ? `url(#${id})` : undefined;
   const scale = placement.w / object.viewBox.width;
@@ -38,7 +40,7 @@ export function SceneSvg({ scene, object, mode = 'picture', label, placement = s
   const lessonObject = (
     <g key="lesson-object" filter={shadow}>
       <g transform={`translate(${dx} ${dy}) scale(${scale})`} data-lesson-object={object.id}>
-        {object.shapes.map((shape, i) => drawShape(shape, mode, i, 4.5 / scale))}
+        {object.shapes.map((shape, i) => drawShape(shape, mode, i, 4.5 / scale, { ink }))}
       </g>
     </g>
   );
@@ -72,7 +74,7 @@ export function SceneSvg({ scene, object, mode = 'picture', label, placement = s
             filter={mode === 'picture' ? (up ? `url(#${id}-high)` : shadow) : undefined}
             data-word={sceneObject.word ?? undefined}
           >
-            {sceneObject.shapes.map((shape, i) => drawShape(shape, mode, i, 4.5))}
+            {sceneObject.shapes.map((shape, i) => drawShape(shape, mode, i, 4.5, { ink }))}
           </g>
         );
         return index === behind ? [lessonObject, group] : [group];

@@ -1,4 +1,4 @@
-# The whole system on one machine: database, API, and the app behind nginx.
+# The whole system on one machine: database, object storage, API, and the app behind nginx.
 #   cp .env.example .env   (and set a real password)
 #   docker compose up --build --wait
 #   open http://localhost:8080   (sign-in codes arrive at http://localhost:8025)
@@ -36,11 +36,33 @@ services:
       AI_DAILY_CAP: ${AI_DAILY_CAP:-}
       AI_DAILY_CEILING: ${AI_DAILY_CEILING:-}
       AI_OWN_KEYS: ${AI_OWN_KEYS:-anthropic,openai,google}
+      # The guardians' voice clips (docs/adr/0017). Any S3-compatible store in the EU; here, the one beside it.
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://storage:3900}
+      S3_REGION: ${S3_REGION:-garage}
+      S3_BUCKET: ${S3_BUCKET:-small-bridges}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID in .env}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY in .env}
     depends_on:
       db:
         condition: service_healthy
       mail:
         condition: service_started
+      storage:
+        condition: service_started
+
+  # Object storage with the S3 interface, reachable only from the API. On first start it makes
+  # the bucket and the access key named here. The API encrypts every sound before it gets here.
+  storage:
+    image: dxflrs/garage:v2.6.0
+    command: ['/garage', 'server', '--single-node', '--default-bucket']
+    environment:
+      GARAGE_RPC_SECRET: ${STORAGE_RPC_SECRET:?Set STORAGE_RPC_SECRET in .env}
+      GARAGE_DEFAULT_ACCESS_KEY: ${S3_ACCESS_KEY_ID}
+      GARAGE_DEFAULT_SECRET_KEY: ${S3_SECRET_ACCESS_KEY}
+      GARAGE_DEFAULT_BUCKET: ${S3_BUCKET:-small-bridges}
+    volumes:
+      - ./deploy/garage.toml:/etc/garage.toml:ro
+      - storage:/var/lib/garage
 
   # Catches the mail the API sends, so sign-in codes can be read on this machine
   # at http://localhost:8025. Nothing leaves it. A real server sets SMTP_URL to its mail service instead.
@@ -61,3 +83,4 @@ services:
 
 volumes:
   db:
+  storage:
