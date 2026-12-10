@@ -1,11 +1,12 @@
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { Gallery } from '../gallery/Gallery';
-import { ACCOUNT_PATH, ADD_TABLET_PATH } from '../gonios/account-path';
+import { ACCOUNT_PATH, ADD_TABLET_PATH, PICTURES_PATH } from '../gonios/account-path';
 import { AccountPage } from '../gonios/AccountPage';
 import { AddTablet } from '../gonios/AddTablet';
 import { ChildName } from '../gonios/ChildName';
 import { NAME_PATH, ORDER_PATH } from '../gonios/ChildSettings';
 import { Notebook } from '../gonios/Notebook';
+import { PicturesPage } from '../gonios/PicturesPage';
 import { PrepareLesson } from '../gonios/PrepareLesson';
 import { StageOrder } from '../gonios/StageOrder';
 import { LessonPage } from '../paidi/LessonPage';
@@ -32,6 +33,7 @@ const router = createBrowserRouter([
   { path: ORDER_PATH, element: <StageOrder /> },
   { path: ACCOUNT_PATH, element: <AccountPage /> },
   { path: ADD_TABLET_PATH, element: <AddTablet /> },
+  { path: PICTURES_PATH, element: <PicturesPage /> },
   { path: DEVICE_PATH, element: <DevicePage /> },
 ]);
 

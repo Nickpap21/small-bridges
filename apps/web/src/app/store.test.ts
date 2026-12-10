@@ -135,6 +135,147 @@ describe('a device where a guardian signed in', () => {
   });
 });
 
+/** A picture as the server answers with it after asking a model: the lesson's own, about something nobody shipped a picture for. */
+function generated(interest = 'τα ηφαίστεια') {
+  const picture = pictureAbout('papi', 'τα τρένα');
+  if (!picture) throw new Error('the app ships «παπί» with a picture about trains');
+  return { lessonId: 'papi', draft: { ...picture.draft, interest }, approval: null };
+}
+
+describe('asking for a picture in the guardian’s own words', () => {
+  it('needs an account: a device without one does not ask', async () => {
+    const { api, asked } = server();
+    const store = await openStore(db, api, true);
+    expect(await store.generate('papi', 'τα ηφαίστεια')).toEqual(no('signed-out'));
+    expect(asked).toEqual([]);
+  });
+
+  it('asks after everything done before has been sent, keeps the picture here unapproved, and does not send it back', async () => {
+    const { api, asked, answers } = server();
+    const store = await openStore(db, api, true);
+    await store.signIn('maria@example.gr', '123456');
+    asked.length = 0;
+    store.choose('papi', 'τα τρένα');
+    answers.generate = ok({ preparation: generated(), left: 2 });
+    const answer = await store.generate('papi', '  τα   ηφαίστεια ');
+    expect(answer).toMatchObject({ ok: true, value: { lessonId: 'papi', approval: null } });
+    expect(asked).toEqual(['keepInterest', 'keepDraft', 'generate']);
+    expect(store.snapshot().preparations.papi?.draft.interest).toBe('τα ηφαίστεια');
+    expect(store.snapshot().interest).toBe('τα ηφαίστεια');
+    expect(await store.catchUp()).toBe(true);
+    expect(asked.at(-1)).toBe('generate');
+
+    // It is on the device, not only on the page.
+    const again = await openStore(db, api, false);
+    expect(again.snapshot().preparations.papi?.draft.interest).toBe('τα ηφαίστεια');
+    expect(again.snapshot().interest).toBe('τα ηφαίστεια');
+  });
+
+  it('takes no approval from the answer: a guardian approves here', async () => {
+    const { api, answers } = server();
+    const store = await openStore(db, api, true);
+    await store.signIn('maria@example.gr', '123456');
+    const picture = generated();
+    answers.generate = ok({ preparation: approvePreparation(picture, NOW) });
+    await store.generate('papi', 'τα ηφαίστεια');
+    expect(store.snapshot().preparations.papi?.approval).toBeNull();
+    expect(store.openHere('papi')).toBe(false);
+  });
+
+  it('keeps what it had when the answer is not a picture of this lesson', async () => {
+    const { api, answers } = server();
+    const store = await openStore(db, api, true);
+    await store.signIn('maria@example.gr', '123456');
+    const before = store.snapshot();
+    for (const preparation of [null, 'a picture', { ...generated(), lessonId: 'pita' }, { ...generated(), draft: { ...generated().draft, sentence: 'Ένα τρένο.' } }]) {
+      answers.generate = ok({ preparation });
+      expect(await store.generate('papi', 'τα ηφαίστεια')).toEqual(no('unreadable'));
+    }
+    expect(store.snapshot().preparations).toEqual(before.preparations);
+    expect(store.snapshot().interest).toBe(before.interest);
+  });
+
+  it('does not ask with words that are no interest, or for a lesson it does not know', async () => {
+    const { api, asked } = server();
+    const store = await openStore(db, api, true);
+    await store.signIn('maria@example.gr', '123456');
+    asked.length = 0;
+    expect(await store.generate('papi', ' <> ')).toEqual(no('bad-interest'));
+    expect(await store.generate('nothing', 'τα ηφαίστεια')).toEqual(no('bad-interest'));
+    expect(asked).toEqual([]);
+  });
+
+  it('says why not, with what the server added, and changes nothing', async () => {
+    const { api, answers } = server();
+    const store = await openStore(db, api, true);
+    await store.signIn('maria@example.gr', '123456');
+    const before = store.snapshot().preparations;
+    answers.generate = { ok: false, error: 'allowance', more: { error: 'allowance', nextAt: 1 } };
+    expect(await store.generate('papi', 'τα ηφαίστεια')).toEqual({ ok: false, error: 'allowance', more: { error: 'allowance', nextAt: 1 } });
+    expect(store.snapshot().preparations).toEqual(before);
+  });
+
+  it('does not ask while earlier changes cannot arrive', async () => {
+    const { api, asked, answers } = server();
+    const store = await openStore(db, api, true);
+    await store.signIn('maria@example.gr', '123456');
+    answers.keepChild = no('offline');
+    store.changeChild({ sound: 'low' });
+    expect(await store.generate('papi', 'τα ηφαίστεια')).toEqual(no('offline'));
+    expect(asked).not.toContain('generate');
+  });
+
+  it('is signed out here when the session ended meanwhile', async () => {
+    const { api, answers } = server();
+    const store = await openStore(db, api, true);
+    await store.signIn('maria@example.gr', '123456');
+    answers.generate = no('signed-out');
+    expect(await store.generate('papi', 'τα ηφαίστεια')).toEqual(no('signed-out'));
+    expect(store.snapshot().membership.account).toBeNull();
+  });
+
+  it('passes on the wish to stop, and does not ask at all once it was stopped', async () => {
+    const { api, asked } = server();
+    const store = await openStore(db, api, true);
+    await store.signIn('maria@example.gr', '123456');
+    asked.length = 0;
+    const stop = new AbortController();
+    stop.abort();
+    expect(await store.generate('papi', 'τα ηφαίστεια', stop.signal)).toEqual(no('stopped'));
+    expect(asked).toEqual([]);
+  });
+});
+
+describe('the family’s own key for pictures', () => {
+  it('reads how things stand, and shows no more of a key than the server does', async () => {
+    const { api, answers } = server();
+    const store = await openStore(db, api, true);
+    await store.signIn('maria@example.gr', '123456');
+    answers.pictures = ok({ ready: true, ownKey: { provider: 'anthropic', ending: 'wxyz', sealed: 'v1.a.b.c' }, providers: ['anthropic', 'openai', 'somewhere'], service: 'anthropic', cap: 20, left: 3, nextAt: null });
+    expect(await store.pictures()).toEqual({ ok: true, value: { ready: true, ownKey: { provider: 'anthropic', ending: 'wxyz' }, service: 'anthropic', providers: ['anthropic', 'openai'], cap: 20, left: 3, nextAt: null } });
+    answers.pictures = ok({ ready: 'yes' });
+    expect(await store.pictures()).toEqual(no('offline'));
+  });
+
+  it('is signed out here when the session ended', async () => {
+    const { api, answers } = server();
+    const store = await openStore(db, api, true);
+    await store.signIn('maria@example.gr', '123456');
+    answers.keepKey = no('signed-out');
+    expect(await store.keepKey('anthropic', 'sk-ant-0123456789abcdefghij')).toEqual(no('signed-out'));
+    expect(store.snapshot().membership.account).toBeNull();
+  });
+
+  it('keeps no key on the device', async () => {
+    const { api } = server();
+    const store = await openStore(db, api, true);
+    await store.signIn('maria@example.gr', '123456');
+    await store.keepKey('anthropic', 'sk-ant-0123456789abcdefghij');
+    const held = JSON.stringify([await db.settings.toArray(), store.snapshot()]);
+    expect(held).not.toContain('sk-ant-0123456789abcdefghij');
+  });
+});
+
 describe('a paired tablet', () => {
   it('takes the lesson that was sent, with the child it was sealed for, and says that it holds it', async () => {
     const { api, asked, answers } = server();

@@ -3,9 +3,11 @@
  * never calls it. Every answer comes back as a value, never as an exception:
  * either what was asked for, or a short code that says why not. `offline`
  * stands for everything that is not an answer from our own API (no
- * connection, no server, a page in its place).
+ * connection, no server, a page in its place). A refusal may say more than
+ * its code, such as when to try again: that is `more`, and it is read like
+ * anything else from outside.
  */
-export type Answer<T> = { ok: true; value: T } | { ok: false; error: string };
+export type Answer<T> = { ok: true; value: T } | { ok: false; error: string; more?: unknown };
 
 interface Call {
   method: 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -13,24 +15,27 @@ interface Call {
   body?: unknown;
   /** A paired tablet's own token. A guardian's session travels in a cookie the app cannot read. */
   token?: string;
+  /** Lets whoever asked stop waiting. The answer is then `stopped`. */
+  signal?: AbortSignal;
 }
 
-async function call({ method, path, body, token }: Call): Promise<Answer<unknown>> {
+async function call({ method, path, body, token, signal }: Call): Promise<Answer<unknown>> {
   try {
     const response = await fetch(`/api${path}`, {
       method,
       credentials: 'same-origin',
       headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      ...(signal ? { signal } : {}),
     });
     if (response.status === 204) return { ok: true, value: null };
     if (!(response.headers.get('Content-Type') ?? '').startsWith('application/json')) return { ok: false, error: 'offline' };
     const data: unknown = await response.json();
     if (response.ok) return { ok: true, value: data };
     const error = (data as { error?: unknown } | null)?.error;
-    return { ok: false, error: typeof error === 'string' ? error : 'server' };
+    return { ok: false, error: typeof error === 'string' ? error : 'server', more: data };
   } catch {
-    return { ok: false, error: 'offline' };
+    return { ok: false, error: signal?.aborted ? 'stopped' : 'offline' };
   }
 }
 
@@ -44,6 +49,12 @@ export const api = {
   keepInterest: (interest: string) => call({ method: 'PUT', path: '/family/interest', body: { interest } }),
   keepDraft: (lessonId: string, draft: unknown) => call({ method: 'PUT', path: `/family/preparations/${encodeURIComponent(lessonId)}`, body: { draft } }),
   approve: (lessonId: string) => call({ method: 'POST', path: `/family/preparations/${encodeURIComponent(lessonId)}/approval`, body: {} }),
+  /** Asks for a picture about what the child loves. It can take a minute; `signal` stops it. */
+  generate: (lessonId: string, interest: string, signal?: AbortSignal) =>
+    call({ method: 'POST', path: `/family/preparations/${encodeURIComponent(lessonId)}/generation`, body: { interest }, ...(signal ? { signal } : {}) }),
+  pictures: () => call({ method: 'GET', path: '/family/ai' }),
+  keepKey: (provider: string, key: string) => call({ method: 'PUT', path: '/family/ai/key', body: { provider, key } }),
+  forgetKey: () => call({ method: 'DELETE', path: '/family/ai/key' }),
   send: (lessonId: string) => call({ method: 'POST', path: '/family/sent', body: { lessonId } }),
   addTablet: (code: string) => call({ method: 'POST', path: '/family/devices', body: { code } }),
   removeTablet: (id: string) => call({ method: 'DELETE', path: `/family/devices/${encodeURIComponent(id)}` }),

@@ -175,6 +175,14 @@
   color: var(--ink-soft);
 }
 
+.plainLabel {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
 .rule {
   width: 100%;
   height: 0;
