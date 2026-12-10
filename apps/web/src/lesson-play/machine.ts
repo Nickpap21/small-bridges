@@ -12,6 +12,7 @@ import {
   pickPot,
   placePiece,
   placeTile,
+  pressKey,
   readStepDone,
   seek,
   solveStepSolved,
@@ -51,6 +52,7 @@ export type LessonEvent =
   | { type: 'PLACE'; tile: string; slot?: number }
   | { type: 'TRACED'; letters: boolean[] }
   | { type: 'ERASE' }
+  | { type: 'KEY'; key: string }
   | { type: 'PICK'; activity: MakeActivity }
   | { type: 'OTHER' }
   | { type: 'POT'; colour: PaletteColour }
@@ -165,6 +167,9 @@ export function createLessonMachine(pkg: LessonPackage) {
             const whole = written.every(Boolean);
             change = { progress: { ...progress, write: { mode: 'trace', written } }, say: whole ? [{ kind: 'word', text: lesson.word }] : [] };
           }
+        } else if (event.type === 'KEY' && progress.write.mode === 'keyboard') {
+          const pressed = pressKey(progress.write.keys, event.key);
+          change = { progress: pressed.typing === progress.write.keys ? progress : { ...progress, write: { mode: 'keyboard', keys: pressed.typing } }, say: pressed.say };
         } else if (event.type === 'ERASE') {
           change = { progress: { ...progress, write: startWriting(lesson, child.writingMode) }, say: [] };
         }
@@ -247,7 +252,7 @@ export function createLessonMachine(pkg: LessonPackage) {
         GO_TO: back,
         ...(stage === 'see' ? { TOUCH: move } : {}),
         ...(stage === 'listen' ? { HEAR: move } : {}),
-        ...(stage === 'write' ? { PLACE: { actions: { type: 'move', params: { where: 'write' } } }, TRACED: move, ERASE: move } : {}),
+        ...(stage === 'write' ? { PLACE: { actions: { type: 'move', params: { where: 'write' } } }, TRACED: move, ERASE: move, KEY: move } : {}),
         ...(stage === 'make' ? { PICK: making, OTHER: making, POT: making, PAINT: making, WIPE: making, FIT: making, SUNG: making } : {}),
         ...(stage === 'play' ? { TOUCH: { actions: { type: 'move', params: { where: 'play' } } } } : {}),
       },

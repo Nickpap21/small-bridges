@@ -42,6 +42,7 @@ function finish(lesson: Lesson, stage: Stage) {
   if (stage === 'write') {
     const write = lesson.progress().write;
     if (write.mode === 'trace') actor.send({ type: 'TRACED', letters: write.written.map(() => true) });
+    else if (write.mode === 'keyboard') for (const letter of write.keys.targets) actor.send({ type: 'KEY', key: letter.normalize('NFD').charAt(0) });
     else
       arrange(lesson, () => {
         const now = lesson.progress().write;
@@ -275,8 +276,43 @@ describe('Γράφω', () => {
     expect(lesson.at()).toBe('make');
   });
 
-  for (const mode of ['cards', 'keyboard'] satisfies WritingMode[]) {
-    it(`with ${mode === 'cards' ? 'cards' : 'the keyboard, which is cards until its screen exists'}: every letter of the word, with letters that do not belong`, () => {
+  it('with keys: the next letter is written and said, any other key only says its letter, and the last letter says the word', () => {
+    const lesson = lessonFor({ writingMode: 'keyboard' });
+    walkTo(lesson, 'write');
+    const keys = () => {
+      const write = lesson.progress().write;
+      if (write.mode !== 'keyboard') throw new Error('expected keys');
+      return write.keys;
+    };
+    lesson.actor.send({ type: 'KEY', key: 'τ' });
+    expect(keys()).toMatchObject({ written: 0, sunk: 'τ' });
+    expect(lesson.said.at(-1)).toEqual([{ kind: 'letter', text: 'τ' }]);
+    lesson.actor.send({ type: 'NEXT' });
+    expect(lesson.at()).toBe('write');
+
+    for (const key of ['π', 'α', 'π']) lesson.actor.send({ type: 'KEY', key });
+    expect(keys()).toMatchObject({ written: 3, sunk: null });
+    lesson.actor.send({ type: 'KEY', key: 'ι' });
+    expect(lesson.said.at(-1)).toEqual([
+      { kind: 'letter', text: 'ί' },
+      { kind: 'word', text: 'παπί' },
+    ]);
+    lesson.actor.send({ type: 'NEXT' });
+    expect(lesson.at()).toBe('make');
+  });
+
+  it('a key means nothing to a child who writes with a finger or with cards', () => {
+    for (const mode of ['trace', 'cards'] satisfies WritingMode[]) {
+      const lesson = lessonFor({ writingMode: mode });
+      walkTo(lesson, 'write');
+      const before = lesson.progress();
+      lesson.actor.send({ type: 'KEY', key: 'π' });
+      expect(lesson.progress()).toBe(before);
+    }
+  });
+
+  for (const mode of ['cards'] satisfies WritingMode[]) {
+    it(`with cards: every letter of the word, with letters that do not belong`, () => {
       const lesson = lessonFor({ writingMode: mode });
       walkTo(lesson, 'write');
       const write = lesson.progress().write;

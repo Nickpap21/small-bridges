@@ -169,6 +169,7 @@ export function LessonPlayer({ pkg, machine, saved, onSave }: Props) {
   const onNext = () => send({ type: 'NEXT' });
   const onOther = () => send({ type: 'OTHER' });
   const onPlace = (tile: string, slot?: number) => send(slot === undefined ? { type: 'PLACE', tile } : { type: 'PLACE', tile, slot });
+  const onKey = (key: string) => send({ type: 'KEY', key });
 
   switch (screen) {
     case 'start':
@@ -201,6 +202,7 @@ export function LessonPlayer({ pkg, machine, saved, onSave }: Props) {
           onTraced={(letters) => send({ type: 'TRACED', letters })}
           onErase={() => send({ type: 'ERASE' })}
           onPlace={onPlace}
+          onKey={onKey}
           onNext={onNext}
         />
       );
