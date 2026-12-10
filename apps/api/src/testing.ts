@@ -1,0 +1,62 @@
+import { join } from 'node:path';
+import { createApp } from './app';
+import { loadLibrary } from './curriculum/library';
+import { testDb } from './db/testing';
+import { memoryMailer } from './mailer';
+import { createSecrets } from './secrets';
+
+const CONTENT = join(import.meta.dirname, '../../../content');
+
+/**
+ * The whole server for a test: a real PostgreSQL inside the process, the
+ * real curriculum, a mailer that keeps its messages, and a clock the test
+ * can move. `as` gives a visitor who keeps cookies between requests, the
+ * way a browser does.
+ */
+export async function testServer() {
+  const db = await testDb();
+  const mailer = memoryMailer();
+  const clock = { now: Date.UTC(2026, 11, 10, 9, 0) };
+  const app = createApp({
+    checkDatabase: () => Promise.resolve(),
+    family: { db, mailer, secrets: createSecrets('a key for tests, thirty-two characters long'), library: loadLibrary(CONTENT), now: () => clock.now, secureCookies: true },
+  });
+
+  function visitor() {
+    let cookie: string | undefined;
+    let bearer: string | undefined;
+    const call = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
+      const response = await app.request(path, {
+        method,
+        headers: {
+          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+          ...(cookie ? { cookie } : {}),
+          ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
+          ...headers,
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+      const set = response.headers.get('set-cookie');
+      if (set) cookie = /=;|Max-Age=0/.test(set) ? undefined : set.split(';')[0];
+      return response;
+    };
+    return {
+      get: (path: string) => call('GET', path),
+      post: (path: string, body: unknown = {}, headers?: Record<string, string>) => call('POST', path, body, headers),
+      put: (path: string, body: unknown) => call('PUT', path, body),
+      delete: (path: string) => call('DELETE', path),
+      raw: call,
+      hasCookie: () => cookie !== undefined,
+      holdToken: (token: string) => {
+        bearer = token;
+      },
+      /** Signs in the way a guardian does: asks for a code, reads the mail, types the code. */
+      async signIn(email: string) {
+        await call('POST', '/auth/code', { email });
+        return call('POST', '/auth/session', { email, code: mailer.codeFor(email) });
+      },
+    };
+  }
+
+  return { app, db, mailer, clock, visitor };
+}

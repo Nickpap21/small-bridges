@@ -8,16 +8,23 @@
     "build": "esbuild src/server.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist/server.cjs --external:pg-native",
     "start": "node dist/server.cjs",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
+    "@small-bridges/domain": "workspace:*",
+    "drizzle-orm": "^0.45.4",
     "hono": "^5.0.0",
+    "nodemailer": "^10.6.6",
     "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@types/node": "^26.6.11",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",

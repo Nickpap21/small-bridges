@@ -4,6 +4,7 @@ packages:
   - content
 minimumReleaseAgeExclude:
   - react-router@8.5.4
+  - nodemailer@10.6.6
 
 # Install scripts run only for packages listed here as true. esbuild's script
 # only checks its own binary, which works without it, so it stays off.
