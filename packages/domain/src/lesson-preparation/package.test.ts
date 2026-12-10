@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LessonRow } from '../curriculum/lesson';
 import { sanitizeLessonObject } from '../curriculum/lesson-object';
 import type { ChildSettings } from '../family/child';
+import { readVoice } from '../family/voice';
 import { approveDraft, isApproved, parseDraft } from './draft';
 import { contentHash } from './hash';
 import { buildLessonPackage, readLessonPackage } from './package';
@@ -141,7 +142,12 @@ describe('approval', () => {
 describe('a lesson package', () => {
   const draft = draftFrom();
   const approval = approveDraft(draft, 'guardian', '2026-12-10T08:00:00Z');
-  const parts = { row, book: 'Γλώσσα Α΄', object: duck, draft, approval, child };
+  const voice = readVoice([
+    { kind: 'letter', text: 'π', clip: 'a'.repeat(64), type: 'audio/webm', size: 2100 },
+    { kind: 'word', text: 'παπί', clip: 'b'.repeat(64), type: 'audio/mp4', size: 9000 },
+    { kind: 'word', text: 'μαμά', clip: 'c'.repeat(64), type: 'audio/mp4', size: 9000 },
+  ]);
+  const parts = { row, book: 'Γλώσσα Α΄', object: duck, draft, approval, child, voice: [] };
 
   it('carries the title of the school book, and drops a title that is not plain words', () => {
     const titled = buildLessonPackage(parts);
@@ -154,7 +160,7 @@ describe('a lesson package', () => {
     const result = buildLessonPackage(parts);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.package.schema).toBe(1);
+    expect(result.package.schema).toBe(2);
     expect(result.package.lesson.word).toBe('παπί');
     expect(result.package.lesson.syllables).toEqual(['πα', 'πί']);
     expect(result.package.draft).toEqual(draft);
@@ -198,11 +204,43 @@ describe('a lesson package', () => {
     expect(c.package.id).not.toBe(a.package.id);
   });
 
+  it('names the family’s clips for what this lesson says, and no other clip', () => {
+    const built = buildLessonPackage({ ...parts, voice });
+    expect(built.ok && built.package.voice.map(({ key }) => key)).toEqual(['letter:π', 'word:παπί']);
+  });
+
+  it('is a new package when a clip is recorded again', () => {
+    const before = buildLessonPackage({ ...parts, voice });
+    const again = buildLessonPackage({ ...parts, voice: voice.map((clip) => (clip.key === 'letter:π' ? { ...clip, clip: 'd'.repeat(64) } : clip)) });
+    const elsewhere = buildLessonPackage({ ...parts, voice: voice.map((clip) => (clip.key === 'word:μαμά' ? { ...clip, clip: 'd'.repeat(64) } : clip)) });
+    expect(before.ok && again.ok && elsewhere.ok).toBe(true);
+    if (!before.ok || !again.ok || !elsewhere.ok) return;
+    expect(again.package.id).not.toBe(before.package.id);
+    // A clip the lesson never says is not part of it.
+    expect(elsewhere.package.id).toBe(before.package.id);
+  });
+
   it('survives being stored and read back', () => {
-    const built = buildLessonPackage(parts);
+    const built = buildLessonPackage({ ...parts, voice });
     if (!built.ok) throw new Error('not built');
     const stored: unknown = JSON.parse(JSON.stringify(built.package));
     expect(readLessonPackage(stored)).toEqual(built.package);
+  });
+
+  function buildLessonPackageWith(clips: typeof voice) {
+    const built = buildLessonPackage({ ...parts, voice: clips });
+    if (!built.ok) throw new Error('not built');
+    return built.package;
+  }
+
+  it('still opens a package stored before clips existed, as the same lesson with no clips', () => {
+    const content = { row, book: 'Γλώσσα Α΄', object: duck, draft, approval, child };
+    const old: unknown = JSON.parse(JSON.stringify({ schema: 1, id: contentHash(content), ...content, lesson: { id: 'papi' } }));
+    const read = readLessonPackage(old);
+    expect(read).toEqual(buildLessonPackageWith([]));
+    expect(read?.schema).toBe(2);
+    // An old package that was changed is still refused.
+    expect(readLessonPackage({ ...(old as Record<string, unknown>), book: 'Άλλο' })).toBeNull();
   });
 
   it('is refused on reading if anything in it was changed, or if it is not a package at all', () => {
@@ -222,7 +260,11 @@ describe('a lesson package', () => {
     (settings.child as Record<string, unknown>).writingMode = 'cards';
     expect(readLessonPackage(settings)).toBeNull();
 
-    expect(readLessonPackage({ ...copy(), schema: 2 })).toBeNull();
+    const clips = JSON.parse(JSON.stringify(buildLessonPackageWith(voice))) as { voice: Record<string, unknown>[] };
+    (clips.voice[0] as Record<string, unknown>).clip = 'e'.repeat(64);
+    expect(readLessonPackage(clips)).toBeNull();
+
+    expect(readLessonPackage({ ...copy(), schema: 3 })).toBeNull();
     expect(readLessonPackage(null)).toBeNull();
     expect(readLessonPackage('package')).toBeNull();
     expect(readLessonPackage({})).toBeNull();

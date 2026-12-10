@@ -12,6 +12,7 @@ export * from './family/pairing';
 export * from './family/pictures';
 export * from './family/session';
 export * from './family/sign-in';
+export * from './family/voice';
 
 export * from './lesson-preparation/draft';
 export * from './lesson-preparation/generation';
@@ -31,3 +32,4 @@ export * from './lesson-play/see';
 export * from './lesson-play/speech';
 export * from './lesson-play/trace';
 export * from './lesson-play/typing';
+export * from './lesson-play/worksheet';
