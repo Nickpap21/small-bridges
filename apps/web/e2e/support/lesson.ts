@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import type { Progress } from '@small-bridges/domain';
 
 /**
  * What a child does in the lesson, as steps the tests can take. They use the
@@ -25,6 +26,37 @@ export async function listen(page: Page): Promise<void> {
 /** Everything said since the page opened, or since the last time this was asked. */
 export async function said(page: Page): Promise<string[]> {
   return page.evaluate(() => window.__said.splice(0));
+}
+
+interface KeptPlace {
+  /** The board: a stage's name, or a stage with the step inside it. */
+  value: unknown;
+  context: { progress: Progress };
+}
+
+/**
+ * The child's place as the device has kept it, or null when it has kept none.
+ * The screen changes first and the device keeps the place a moment later, so
+ * a test that closes the page straight after a move waits for this, the way
+ * `expect.poll(() => kept(page))` does. Call it only once the app is open.
+ */
+export async function kept(page: Page): Promise<KeptPlace | null> {
+  return page.evaluate(
+    () =>
+      new Promise<KeptPlace | null>((resolve, reject) => {
+        const opening = indexedDB.open('small-bridges');
+        opening.onerror = () => reject(opening.error ?? new Error('cannot open'));
+        opening.onsuccess = () => {
+          const db = opening.result;
+          const reading = db.transaction('runs').objectStore('runs').getAll();
+          reading.onerror = () => reject(reading.error ?? new Error('cannot read'));
+          reading.onsuccess = () => {
+            db.close();
+            resolve((reading.result[0] as { snapshot: KeptPlace } | undefined)?.snapshot ?? null);
+          };
+        };
+      }),
+  );
 }
 
 export const board = (page: Page, name: string): Locator => page.locator(`main[data-board="${name}"]`);

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { BOARDS, board, card, carry, goButton, listen, open, said, touch, trace, traceCard, walkTo } from './support/lesson';
+import { BOARDS, board, card, carry, goButton, kept, listen, open, said, touch, trace, traceCard, walkTo } from './support/lesson';
 import { expectAccessible, expectFingerSized, expectNoScore, expectStillAndPlain, lessonObjectDrawings, watch } from './support/rules';
 
 /**
@@ -323,6 +323,7 @@ test.describe('leaving and coming back', () => {
     await carry(page, card(page, 'πί'), 0);
     await card(page, 'πα').click();
     await expect(page.locator('[data-slot="0"]')).toHaveText('πα');
+    await expect.poll(async () => (await kept(page))?.context.progress.solve.join.slots[0]).toBeTruthy();
 
     await page.reload();
     await expect(board(page, 'join')).toBeVisible();
@@ -337,6 +338,7 @@ test.describe('leaving and coming back', () => {
     await walkTo(page, 'write-trace');
     await trace(page, 0);
     await expect(traceCard(page).locator('g[data-written="yes"]')).toHaveCount(1);
+    await expect.poll(async () => JSON.stringify((await kept(page))?.context.progress.write)).toContain('true');
     await page.reload();
     await expect(board(page, 'write-trace')).toBeVisible();
     await expect(traceCard(page).locator('g[data-written="yes"]')).toHaveCount(1);

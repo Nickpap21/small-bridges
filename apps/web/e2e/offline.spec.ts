@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { board, goButton, listen, open, walkTo } from './support/lesson';
+import { board, goButton, kept, listen, open, walkTo } from './support/lesson';
 
 /** A lesson that is on the tablet needs no connection: not to open, not to play, not to resume. */
 test.describe('without a connection', () => {
@@ -25,6 +25,7 @@ test.describe('without a connection', () => {
     expect(await page.evaluate(() => document.fonts.check('700 28px "Manrope Variable"', 'Γράψε'))).toBe(true);
 
     await walkTo(page, 'join');
+    await expect.poll(async () => JSON.stringify((await kept(page))?.value)).toContain('join');
     await page.reload();
     await expect(board(page, 'join')).toBeVisible();
     await walkTo(page, 'write-trace');
