@@ -42,6 +42,32 @@
   font-weight: 700;
 }
 
+.coverBack {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  margin: 0 -4px 0 -8px;
+  border-radius: 50%;
+  color: inherit;
+}
+
+.coverTitle {
+  flex-grow: 1;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.coverStep {
+  min-width: 36px;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
 .coverDate {
   font-size: 14px;
   font-weight: 600;
@@ -64,6 +90,10 @@
 
 .dense {
   gap: 14px;
+}
+
+.flow {
+  gap: 16px;
 }
 
 .tabs {
@@ -189,6 +219,121 @@
   background: var(--card-idle);
   color: var(--ink);
   box-shadow: 0 1px 0 var(--card-idle-edge);
+}
+
+.button:disabled {
+  background: var(--card-idle);
+  color: var(--ink-soft);
+  box-shadow: 0 1px 0 var(--card-idle-edge);
+  cursor: default;
+}
+
+.button:disabled:active {
+  transform: none;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.chip {
+  height: 48px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--card-idle);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: var(--shadow-flat);
+  cursor: pointer;
+  transition:
+    background-color var(--motion) var(--motion-ease),
+    color var(--motion) var(--motion-ease),
+    box-shadow var(--motion) var(--motion-ease);
+}
+
+.chipOn {
+  background: var(--green);
+  color: var(--white);
+  font-weight: 800;
+  box-shadow: var(--shadow-green);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.input {
+  width: 100%;
+  height: 56px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--well);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  box-shadow: var(--shadow-well);
+}
+
+.area {
+  display: block;
+  height: auto;
+  padding: 12px 14px;
+  font-family: inherit;
+  font-size: 17px;
+  line-height: 1.4;
+  resize: none;
+}
+
+.remark {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.remark svg {
+  color: var(--green);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 0;
+  border-bottom: 2px dotted var(--paper-edge-3);
+}
+
+.fact dt {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.fact dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: right;
 }
 
 .row {

@@ -1,17 +1,23 @@
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
+import { useFamily } from '../app/tablet';
 import { bundledLesson, demoNote } from '../content/bundled';
 import { LessonObjectSvg } from '../scene/LessonObjectSvg';
 import { SchoolWord } from '../ui/SchoolWord';
 import { DottedRule, PhoneButton, SectionLabel, StickyNote } from '../ui/notebook';
 import styles from './pages.module.css';
+import { furthestStep, preparePath } from './prepare-path';
 
 /** Board G01: the teacher's note, the class lesson, and one tap to open it. */
 export function NotebookToday() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const family = useFamily();
+  // The class lesson is the one the teacher's note is about.
   const { lesson, object, bookTitle, unitTitle } = bundledLesson;
   const note = demoNote;
+  // One tap when the lesson is ready. Otherwise the tap leads to what is left to do, which is never more than approving the picture.
+  const open = () => void navigate(family.openHere(lesson.id) ? '/paidi' : preparePath(lesson.id, furthestStep(family.preparations[lesson.id] ?? null)));
   return (
     <>
       <h1 className="visually-hidden">{t('notebook.tabs.notes')}</h1>
@@ -42,14 +48,14 @@ export function NotebookToday() {
       </section>
       <p className={styles.interest}>
         <span>
-          <strong>{t('notebook.loves')}</strong> {note.interest}
+          <strong>{t('notebook.loves')}</strong> {family.interest}
         </span>
-        <button type="button" className={styles.link}>
+        <Link to={preparePath(lesson.id, 'interest')} className={styles.link}>
           {t('notebook.change')}
-        </button>
+        </Link>
       </p>
       <div className={styles.bottom}>
-        <PhoneButton onPress={() => void navigate('/paidi')}>{t('notebook.openLesson', { word: lesson.word })}</PhoneButton>
+        <PhoneButton onPress={open}>{t('notebook.openLesson', { word: lesson.word })}</PhoneButton>
       </div>
     </>
   );

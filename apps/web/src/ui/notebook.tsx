@@ -48,6 +48,38 @@ export function NotebookShell<Id extends string>({ child, date, tabs, activeTab,
   );
 }
 
+interface FlowProps {
+  /** «Μάθημα «παπί»» */
+  title: string;
+  /** Where the arrow leads: the page before this one. */
+  back: string;
+  backLabel: string;
+  /** «2 / 3», as it is printed. */
+  step: string;
+  /** The same for a screen reader: «Βήμα 2 από 3». */
+  stepLabel: string;
+  children: ReactNode;
+}
+
+/** A page of a task the guardian walks through in order: the same cover, with the way back and where they are. */
+export function FlowShell({ title, back, backLabel, step, stepLabel, children }: FlowProps) {
+  return (
+    <div className={styles.shell}>
+      <header className={styles.cover}>
+        <Link to={back} className={styles.coverBack} aria-label={backLabel}>
+          <Icon name="back" size={24} />
+        </Link>
+        <span className={styles.coverTitle}>{title}</span>
+        <span className={styles.coverStep}>
+          <span aria-hidden="true">{step}</span>
+          <span className="visually-hidden">{stepLabel}</span>
+        </span>
+      </header>
+      <main className={cx(styles.page, styles.flow)}>{children}</main>
+    </div>
+  );
+}
+
 /** A note clipped to the page: what the teacher wrote today. */
 export function StickyNote({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -76,14 +108,102 @@ export function DottedRule() {
 interface PhoneButtonProps {
   children: ReactNode;
   tone?: 'go' | 'quiet';
+  /** Not yet possible; the page says why next to what is missing. */
+  disabled?: boolean;
   onPress?: () => void;
 }
 
-export function PhoneButton({ children, tone = 'go', onPress }: PhoneButtonProps) {
+export function PhoneButton({ children, tone = 'go', disabled, onPress }: PhoneButtonProps) {
   return (
-    <button type="button" className={cx(styles.button, styles[tone])} onClick={onPress}>
+    <button type="button" className={cx(styles.button, styles[tone])} disabled={disabled} onClick={onPress}>
       {children}
     </button>
+  );
+}
+
+interface ChipsProps<Value extends string> {
+  /** What the choice is about, for a screen reader. */
+  label: string;
+  options: readonly { value: Value; label: string }[];
+  value: Value | null;
+  onChange: (value: Value) => void;
+}
+
+/** One choice out of a few short ones, each on its own chip. */
+export function Chips<Value extends string>({ label, options, value, onChange }: ChipsProps<Value>) {
+  return (
+    <div className={styles.chips} role="group" aria-label={label}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          className={cx(styles.chip, option.value === value && styles.chipOn)}
+          aria-pressed={option.value === value}
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+interface TextFieldProps {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  maxLength?: number;
+  /** More than one line of room, for a text that may not fit on one. It is still one line of text: a line break becomes a space. */
+  lines?: number;
+  /** What is wrong with the text, in words. The line is always there, so the page does not jump when it appears. */
+  problem?: string | null;
+  /** What is right about it, when nothing is wrong. */
+  fine?: string;
+}
+
+/** One line of the guardian's own words, with a plain sentence under it about whether it can be used. */
+export function TextField({ id, label, value, onChange, maxLength, lines, problem, fine }: TextFieldProps) {
+  const remark = problem ?? fine;
+  const shared = {
+    id,
+    value,
+    maxLength,
+    autoComplete: 'off',
+    'aria-invalid': problem ? true : undefined,
+    'aria-describedby': remark ? `${id}-remark` : undefined,
+  } as const;
+  return (
+    <div className={styles.field}>
+      <label className={styles.sectionLabel} htmlFor={id}>
+        {label}
+      </label>
+      {lines ? (
+        <textarea {...shared} rows={lines} className={cx(styles.input, styles.area)} onChange={(event) => onChange(event.target.value.replace(/\s*\n\s*/g, ' '))} />
+      ) : (
+        <input {...shared} type="text" className={styles.input} onChange={(event) => onChange(event.target.value)} />
+      )}
+      {remark && (
+        <p id={`${id}-remark`} className={styles.remark} aria-live="polite" data-state={problem ? 'problem' : 'fine'}>
+          {!problem && <Icon name="check" size={20} strokeWidth={2.6} />}
+          <span>{remark}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** A short list of facts: a name on the left, its value on the right. */
+export function Facts({ rows }: { rows: readonly { label: string; value: string }[] }) {
+  return (
+    <dl className={styles.facts}>
+      {rows.map((row) => (
+        <div key={row.label} className={styles.fact}>
+          <dt>{row.label}</dt>
+          <dd>{row.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
