@@ -1,9 +1,10 @@
 import { MOTION_LEVELS, PALETTE, SOUND_LEVELS, TOKEN_COLOUR, TOKEN_SHAPES, WRITING_MODES } from '@small-bridges/domain';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useTablet } from '../app/tablet';
+import { useAccount, useTablet } from '../app/tablet';
 import { RECORDING_DAYS } from '../storage/tablet';
 import { ListRow, PhoneButton, SectionLabel, Segmented, TokenPicker } from '../ui/notebook';
+import { ACCOUNT_PATH } from './account-path';
 import styles from './pages.module.css';
 
 export const NAME_PATH = '/gonios/paidi/onoma';
@@ -13,6 +14,7 @@ export const ORDER_PATH = '/gonios/paidi/seira';
 export function ChildSettings() {
   const { t } = useTranslation();
   const { child, changeChild } = useTablet();
+  const account = useAccount();
   return (
     <>
       <h1 className={styles.title}>{t('settings.title')}</h1>
@@ -47,6 +49,7 @@ export function ChildSettings() {
       />
       <ListRow label={t('settings.stageOrder')} to={ORDER_PATH} />
       <ListRow label={t('settings.voice')} />
+      <ListRow label={t('settings.account')} value={account.email ?? t('settings.accountNone')} to={ACCOUNT_PATH} />
       <KeptRecording />
     </>
   );

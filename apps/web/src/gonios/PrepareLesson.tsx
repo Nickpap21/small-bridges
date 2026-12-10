@@ -13,11 +13,12 @@ import {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router';
-import { useFamily, useTablet } from '../app/tablet';
+import { useAccount, useFamily, useTablet } from '../app/tablet';
 import { draftCheck, findLesson, type BundledLesson } from '../content/bundled';
 import { SceneSvg } from '../scene/SceneSvg';
 import { PictureFrame } from '../ui/PictureFrame';
 import { Chips, Facts, FlowShell, PhoneButton, TextField } from '../ui/notebook';
+import { ACCOUNT_PATH, ADD_TABLET_PATH, withReturn } from './account-path';
 import styles from './pages.module.css';
 import { LESSONS_PATH, furthestStep, preparePath } from './prepare-path';
 
@@ -150,17 +151,31 @@ function PreviewStep({ entry, preparation }: StepProps) {
   );
 }
 
-/** Board G06. What was prepared, in four lines, and the way to the child's side. */
+/** Board G06. What was prepared, in four lines, and the two ways to the child: to their tablet, or on this device. */
 function ReadyStep({ entry, preparation }: StepProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { child } = useTablet();
   const family = useFamily();
+  const account = useAccount();
   const { lesson, object } = entry;
   const { draft } = preparation;
+  const [sending, setSending] = useState<'no' | 'busy' | 'sent' | 'offline' | 'other'>('no');
 
   const open = () => {
     if (family.openHere(lesson.id)) void navigate('/paidi');
+  };
+  // Sending needs an account and a tablet that was paired with it. Whichever is missing, the guardian is led to it and back here.
+  const here = preparePath(lesson.id, 'ready');
+  const send = async () => {
+    if (account.email === null) return void navigate(withReturn(ACCOUNT_PATH, here));
+    setSending('busy');
+    const looked = await account.look();
+    if (looked.ok && looked.value.tablets.length === 0) return void navigate(withReturn(ADD_TABLET_PATH, here));
+    const answer = looked.ok ? await account.send(lesson.id) : looked;
+    if (answer.ok) return setSending('sent');
+    if (answer.error === 'signed-out') return void navigate(withReturn(ACCOUNT_PATH, here));
+    setSending(answer.error === 'offline' ? 'offline' : 'other');
   };
   return (
     <>
@@ -177,7 +192,17 @@ function ReadyStep({ entry, preparation }: StepProps) {
         ]}
       />
       <div className={styles.bottom}>
-        <PhoneButton onPress={open}>{t('prepare.ready.openHere')}</PhoneButton>
+        {sending !== 'no' && sending !== 'busy' && (
+          <p className={styles.hint} role="status">
+            {sending === 'sent' ? t('prepare.ready.sent') : t(`prepare.ready.sendProblems.${sending}`)}
+          </p>
+        )}
+        <PhoneButton disabled={sending === 'busy'} onPress={() => void send()}>
+          {t(`prepare.ready.send.${child.name.article}`, { name: child.name.genitive })}
+        </PhoneButton>
+        <PhoneButton tone="quiet" onPress={open}>
+          {t('prepare.ready.openHere')}
+        </PhoneButton>
       </div>
     </>
   );

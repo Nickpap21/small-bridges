@@ -2,7 +2,7 @@
 
 A learning app for children on the autism spectrum in Greek primary school. A child works on the same lesson goal as their class, through something they already love. The interest changes the picture and the story, never the goal or the words.
 
-Status: Milestone 2b. Three lessons («παπί», «πίτα», «πατάτα») play on a tablet, offline, from Αρχή to Τέλος: Βλέπω, Ακούω, Λύνω, Γράφω, Φτιάχνω (colouring, puzzle or song), Διαβάζω (the school book, reading in turns, an optional recording that stays on the tablet), Παίζω and Δείχνω. In the parent's notebook a guardian picks a lesson, chooses what the child loves, sees the picture and its words, changes the words, approves, and opens the lesson on the same device; the notebook also has the note from school and the child's settings: the name and its forms, the mark, how the child writes (finger, cards or keys), sound, motion and the order of the steps. Everything is kept on the device. No accounts, no server data, no AI yet.
+Status: Milestone 2c. Three lessons («παπί», «πίτα», «πατάτα») play on a tablet, offline, from Αρχή to Τέλος: Βλέπω, Ακούω, Λύνω, Γράφω, Φτιάχνω (colouring, puzzle or song), Διαβάζω (the school book, reading in turns, an optional recording that stays on the tablet), Παίζω and Δείχνω. In the parent's notebook a guardian picks a lesson, chooses what the child loves, sees the picture and its words, changes the words, approves, and opens the lesson on the same device; the notebook also has the note from school and the child's settings: the name and its forms, the mark, how the child writes (finger, cards or keys), sound, motion and the order of the steps. Everything is kept on the device unless the guardian makes an account, which is needed only to send a lesson to another device: sign in with an email address and a code, pair the child's tablet by the code it shows, send; the tablet takes the lesson the next time it opens and plays it offline. A guardian can download everything the family holds and delete the account. No AI yet.
 
 - [Plan, milestones and open questions](docs/plan.md)
 - [Domain glossary and module boundaries](docs/domain.md)
@@ -21,7 +21,7 @@ pnpm install
 pnpm dev
 ```
 
-The app is at http://localhost:5173. `/paidi` is the child's side (made for a tablet in landscape), `/gonios` the parent's notebook (made for a phone), `/gallery` every component on one page. The API needs `DATABASE_URL`; without a database, run only the app with `pnpm --filter @small-bridges/web dev`.
+The app is at http://localhost:5173. `/paidi` is the child's side (made for a tablet in landscape), `/gonios` the parent's notebook (made for a phone), `/gallery` every component on one page. The API needs `DATABASE_URL` (it creates its tables itself) and writes sign-in codes to its own output instead of mailing them; without a database, run only the app with `pnpm --filter @small-bridges/web dev`. Without an account the app never calls the API.
 
 Offline use and "add to home screen" work in the built app, not in `pnpm dev`: build it and open http://localhost:4173.
 
@@ -41,7 +41,7 @@ cp .env.example .env
 docker compose up --build --wait
 ```
 
-Then open http://localhost:8080.
+Then open http://localhost:8080. Sign-in codes arrive at http://localhost:8025, a mail catcher that sends nothing on. A real server sets `SMTP_URL` and `MAIL_FROM` to its mail service and `SECRET_KEY` to a long random value kept outside the database.
 
 ## Check it
 
@@ -55,7 +55,7 @@ runs lint, types, unit tests and the build. End-to-end tests run against the bui
 pnpm build && pnpm e2e
 ```
 
-The first time, install the test browser with `pnpm --filter @small-bridges/web exec playwright install chromium`.
+The end-to-end tests start the API themselves, on a database inside the test process. The first time, install the test browser with `pnpm --filter @small-bridges/web exec playwright install chromium`.
 
 ## Where things are
 

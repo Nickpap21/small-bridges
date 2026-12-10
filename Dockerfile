@@ -17,10 +17,14 @@ COPY . .
 RUN pnpm --filter @small-bridges/api build && pnpm --filter @small-bridges/web build
 
 FROM node:26-alpine AS api
-ENV NODE_ENV=production PORT=8787
+ENV NODE_ENV=production PORT=8787 CONTENT_DIR=/app/content MIGRATIONS_DIR=/app/drizzle
 WORKDIR /app
 # The API is bundled into one file; the image carries no node_modules.
 COPY --from=build /repo/apps/api/dist/server.cjs ./server.cjs
+# Beside it: the migrations it applies at start, and the curriculum it seals lessons from.
+COPY --from=build /repo/apps/api/drizzle ./drizzle
+COPY --from=build /repo/content/books ./content/books
+COPY --from=build /repo/content/objects ./content/objects
 USER node
 EXPOSE 8787
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=5 \

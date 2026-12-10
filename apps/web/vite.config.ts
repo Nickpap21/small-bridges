@@ -12,6 +12,11 @@ function contentPolicy(): string {
   return policy;
 }
 
+/** `/api` goes to the API with the prefix taken off, as nginx does in production. */
+function apiAt(target: string) {
+  return { '/api': { target, rewrite: (path: string) => path.replace(/^\/api/, '') } };
+}
+
 export default defineConfig({
   plugins: [
     react(),
@@ -60,8 +65,8 @@ export default defineConfig({
     // One file on purpose: it is kept whole on the device, and there is no part that could be missing offline.
     chunkSizeWarningLimit: 800,
   },
-  server: { port: 5173, proxy: { '/api': { target: 'http://localhost:8787', rewrite: (path) => path.replace(/^\/api/, '') } } },
-  // The built app is tested under the production policy.
-  preview: { headers: { 'Content-Security-Policy': contentPolicy() } },
+  server: { port: 5173, proxy: apiAt('http://localhost:8787') },
+  // The built app is tested under the production policy, with the API the end-to-end tests start beside it.
+  preview: { headers: { 'Content-Security-Policy': contentPolicy() }, proxy: apiAt('http://127.0.0.1:8788') },
   test: { include: ['src/**/*.test.{ts,tsx}'], environment: 'node' },
 });

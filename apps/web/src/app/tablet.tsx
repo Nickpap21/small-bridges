@@ -1,23 +1,11 @@
-import { PALETTE, TOKEN_COLOUR, sanitizeChildSettings, type ChildSettings, type LessonPackage, type Preparation } from '@small-bridges/domain';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { PALETTE, TOKEN_COLOUR, type ChildSettings, type LessonPackage, type Preparation } from '@small-bridges/domain';
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { api, type Answer } from '../api/client';
 import { savedInterests } from '../content/bundled';
 import type { Recording } from '../lesson-play/recorder';
-import {
-  TabletDb,
-  forgetOldRecordings,
-  forgetRecording,
-  keepPreparation,
-  keepRecording,
-  keepStorage,
-  readRecording,
-  readRun,
-  storePackage,
-  writeChild,
-  writeCurrent,
-  writeInterest,
-  writeRun,
-} from '../storage/tablet';
-import { choosePicture, lessonToOpen, openDevice, resealed, startingDevice, type Device } from './device';
+import { TabletDb, keepStorage } from '../storage/tablet';
+import type { FamilyWork } from './account';
+import { openStore, storeWithoutStorage, type DeviceStore, type Received } from './store';
 
 /**
  * The child's side of this device: the child it is set up for and the lesson
@@ -42,8 +30,8 @@ export interface Tablet {
 
 /**
  * The guardian's side: what the child loves and the lessons being prepared.
- * Until there are accounts it is kept on this device, next to the child's
- * side, and meets it in one place only: `openHere`.
+ * It is kept on this device, next to the child's side, and meets it in one
+ * place only: `openHere`. With an account it is also kept on the server.
  */
 export interface Family {
   /** What the child loves now, in the guardian's words. */
@@ -60,56 +48,68 @@ export interface Family {
   openHere(lessonId: string): boolean;
 }
 
+/**
+ * The family's account, as this device knows it. There is none until a
+ * guardian signs in here, and nothing of the app needs one except sending a
+ * lesson to another device.
+ */
+export interface Account {
+  /** The address of the guardian signed in on this device, or null. */
+  email: string | null;
+  /** True while changes made here have not reached the account. They are sent when there is a connection. */
+  unsent: boolean;
+  askCode(email: string): Promise<Answer<unknown>>;
+  signIn(email: string, code: string): Promise<Answer<unknown>>;
+  signOut(): Promise<void>;
+  look(): Promise<Answer<FamilyWork>>;
+  addTablet(code: string): Promise<Answer<unknown>>;
+  removeTablet(id: string): Promise<Answer<unknown>>;
+  send(lessonId: string): Promise<Answer<unknown>>;
+  forgetFamily(): Promise<Answer<unknown>>;
+}
+
+/** This device as a tablet that takes its lessons from a family's account. */
+export interface Pairing {
+  paired: boolean;
+  pair(token: string): Promise<Received>;
+  ask(): Promise<Received>;
+  /** Empties this device completely. It starts again as new. */
+  empty(): Promise<void>;
+}
+
 const TabletContext = createContext<Tablet | null>(null);
-
 const FamilyContext = createContext<Family | null>(null);
+const AccountContext = createContext<Account | null>(null);
+const PairingContext = createContext<Pairing | null>(null);
 
-export function useTablet(): Tablet {
-  const tablet = useContext(TabletContext);
-  if (!tablet) throw new Error('useTablet needs a TabletProvider above it');
-  return tablet;
+function need<T>(value: T | null, name: string): T {
+  if (!value) throw new Error(`${name} needs a TabletProvider above it`);
+  return value;
 }
 
-export function useFamily(): Family {
-  const family = useContext(FamilyContext);
-  if (!family) throw new Error('useFamily needs a TabletProvider above it');
-  return family;
-}
+export const useTablet = (): Tablet => need(useContext(TabletContext), 'useTablet');
+export const useFamily = (): Family => need(useContext(FamilyContext), 'useFamily');
+export const useAccount = (): Account => need(useContext(AccountContext), 'useAccount');
+export const usePairing = (): Pairing => need(useContext(PairingContext), 'usePairing');
 
 /** The colour that goes with the child's mark, as a CSS colour. */
 export function tokenColour(child: ChildSettings): string {
   return PALETTE[TOKEN_COLOUR[child.token]];
 }
 
-/** Storage can fail (a full disk, a private window). The lesson must still run; it just will not be remembered. */
-function quietly(work: Promise<unknown>): void {
-  work.catch((error: unknown) => console.error(error));
-}
-
-interface Opened extends Device {
-  /** Null when the device's storage could not be opened; everything then works without being remembered. */
-  db: TabletDb | null;
-}
-
-async function open(db: TabletDb): Promise<Opened> {
-  // Recordings of a child's voice are not kept longer than they are needed.
-  await forgetOldRecordings(db, Date.now()).catch((error: unknown) => console.error(error));
-  return { db, ...(await openDevice(db)) };
-}
-
 export function TabletProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<Opened | null>(null);
+  const [store, setStore] = useState<DeviceStore | null>(null);
 
   useEffect(() => {
     let current = true;
     const db = new TabletDb();
-    open(db)
-      .catch((error: unknown): Opened => {
+    openStore(db, api, navigator.onLine)
+      .catch((error: unknown) => {
         console.error(error);
-        return { db: null, ...startingDevice() };
+        return storeWithoutStorage(api);
       })
       .then((opened) => {
-        if (current) setState(opened);
+        if (current) setStore(opened);
       });
     void keepStorage();
     return () => {
@@ -118,69 +118,66 @@ export function TabletProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // The motion level lives on the document root, where the style sheet reads it.
-  const motion = state?.child.motion;
+  // Changes that did not reach the account go when the connection is back.
   useEffect(() => {
-    if (motion) document.documentElement.dataset.motion = motion;
-  }, [motion]);
-
-  const tablet = useMemo<Tablet | null>(() => {
-    if (!state) return null;
-    const { db, lesson } = state;
-    return {
-      child: state.child,
-      lesson,
-      changeChild(change) {
-        const child = sanitizeChildSettings({ ...state.child, ...change });
-        if (!child) return;
-        const again = resealed(lesson, child);
-        setState({ ...state, child, lesson: again });
-        if (db) quietly(Promise.all([writeChild(db, child), storePackage(db, again)]));
-      },
-      loadRun: () => (db ? readRun(db, lesson).catch(() => null) : Promise.resolve(null)),
-      saveRun(snapshot) {
-        if (db) quietly(writeRun(db, lesson, snapshot));
-      },
-      recording: {
-        load: () => (db ? readRecording(db, lesson.lesson.id).catch(() => null) : Promise.resolve(null)),
-        keep: (recording) => (db ? keepRecording(db, lesson.lesson.id, recording, Date.now()) : Promise.reject(new Error('no storage'))),
-        forget: () => (db ? forgetRecording(db, lesson.lesson.id) : Promise.resolve()),
-      },
-    };
-  }, [state]);
-
-  const family = useMemo<Family | null>(() => {
-    if (!state) return null;
-    const { db } = state;
-    const keep = (preparation: Preparation, interest = state.interest) => {
-      setState({ ...state, interest, preparations: { ...state.preparations, [preparation.lessonId]: preparation } });
-      if (db) quietly(Promise.all([keepPreparation(db, preparation), writeInterest(db, interest)]));
-    };
-    return {
-      interest: state.interest,
-      interests: savedInterests,
-      preparations: state.preparations,
-      choose(lessonId, interest) {
-        const preparation = choosePicture(state, lessonId, interest);
-        if (preparation) keep(preparation, interest);
-        return preparation !== null;
-      },
-      keep: (preparation) => keep(preparation),
-      openHere(lessonId) {
-        const lesson = lessonToOpen(state, lessonId);
-        if (!lesson) return false;
-        setState({ ...state, lesson });
-        if (db) quietly(Promise.all([storePackage(db, lesson), writeCurrent(db, lessonId)]));
-        return true;
-      },
-    };
-  }, [state]);
+    if (!store) return;
+    const online = () => void store.catchUp();
+    window.addEventListener('online', online);
+    return () => window.removeEventListener('online', online);
+  }, [store]);
 
   // Reading the device takes a moment; until then there is nothing to show, and nothing is shown.
-  if (!tablet || !family) return null;
+  return store ? <Sides store={store}>{children}</Sides> : null;
+}
+
+function Sides({ store, children }: { store: DeviceStore; children: ReactNode }) {
+  const known = useSyncExternalStore(store.subscribe, store.snapshot);
+  const { child, lesson, interest, preparations, membership } = known;
+
+  // The motion level lives on the document root, where the style sheet reads it.
+  useEffect(() => {
+    document.documentElement.dataset.motion = child.motion;
+  }, [child.motion]);
+
+  const tablet = useMemo<Tablet>(
+    () => ({
+      child,
+      lesson,
+      changeChild: store.changeChild,
+      loadRun: store.loadRun,
+      saveRun: store.saveRun,
+      recording: { load: store.loadRecording, keep: store.keepRecording, forget: store.forgetRecording },
+    }),
+    [store, child, lesson],
+  );
+  const family = useMemo<Family>(
+    () => ({ interest, interests: savedInterests, preparations, choose: store.choose, keep: (preparation) => store.keep(preparation), openHere: store.openHere }),
+    [store, interest, preparations],
+  );
+  const account = useMemo<Account>(
+    () => ({
+      email: membership.account,
+      unsent: membership.unsent,
+      askCode: store.askCode,
+      signIn: store.signIn,
+      signOut: store.signOut,
+      look: store.look,
+      addTablet: store.addTablet,
+      removeTablet: store.removeTablet,
+      send: store.send,
+      forgetFamily: store.forgetFamily,
+    }),
+    [store, membership.account, membership.unsent],
+  );
+  const pairing = useMemo<Pairing>(() => ({ paired: membership.link !== null, pair: store.pair, ask: store.ask, empty: store.empty }), [store, membership.link]);
+
   return (
     <TabletContext.Provider value={tablet}>
-      <FamilyContext.Provider value={family}>{children}</FamilyContext.Provider>
+      <FamilyContext.Provider value={family}>
+        <AccountContext.Provider value={account}>
+          <PairingContext.Provider value={pairing}>{children}</PairingContext.Provider>
+        </AccountContext.Provider>
+      </FamilyContext.Provider>
     </TabletContext.Provider>
   );
 }

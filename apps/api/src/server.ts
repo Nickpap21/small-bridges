@@ -1,16 +1,43 @@
+import { randomBytes } from 'node:crypto';
 import { serve } from '@hono/node-server';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
 import { createApp } from './app';
+import { loadLibrary } from './curriculum/library';
+import * as schema from './db/schema';
+import { consoleMailer, smtpMailer, type Mailer } from './mailer';
+import { SECRET_KEY_LENGTH, createSecrets } from './secrets';
 
-const port = Number(process.env.PORT ?? 8787);
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-  console.error('DATABASE_URL is not set');
+/** Stops the server before it starts, with one line that says what is missing and nothing secret. */
+function refuse(why: string): never {
+  console.error(why);
   process.exit(1);
 }
 
+const production = process.env.NODE_ENV === 'production';
+const port = Number(process.env.PORT ?? 8787);
+const databaseUrl = process.env.DATABASE_URL ?? refuse('DATABASE_URL is not set');
+// On a developer's machine a key is made for this run; everyone is signed out when the server restarts. A real server must be given one.
+const secretKey = process.env.SECRET_KEY ?? (production ? '' : randomBytes(SECRET_KEY_LENGTH).toString('base64url'));
+if (secretKey.length < SECRET_KEY_LENGTH) refuse(`SECRET_KEY must be at least ${SECRET_KEY_LENGTH} characters`);
+
+function chooseMailer(): Mailer {
+  const { SMTP_URL: url, MAIL_FROM: from } = process.env;
+  if (url && from) return smtpMailer(url, from);
+  // On a developer's machine codes are written to the terminal. A real server must send them.
+  if (production) refuse('SMTP_URL and MAIL_FROM are not set');
+  return consoleMailer((line) => console.log(line));
+}
+const mailer = chooseMailer();
+
+// Cookies are for TLS only. The one exception is trying the app from another device on a home network, which has none.
+const secureCookies = process.env.INSECURE_COOKIES !== '1';
+if (!secureCookies) console.warn('INSECURE_COOKIES=1: session cookies are sent without TLS. Never use this where families sign in.');
+
 const pool = new pg.Pool({ connectionString: databaseUrl, max: 5, connectionTimeoutMillis: 2000 });
 pool.on('error', (error) => console.error('database connection lost:', error.message));
+const db = drizzle(pool, { schema });
 
 const app = createApp({
   checkDatabase: async () => {
@@ -21,15 +48,23 @@ const app = createApp({
       throw error;
     }
   },
+  family: { db, mailer, secrets: createSecrets(secretKey), library: loadLibrary(process.env.CONTENT_DIR ?? '../../content'), now: Date.now, secureCookies },
 });
 
-const server = serve({ fetch: app.fetch, port }, (info) => {
-  console.log(`api listening on :${info.port}`);
-});
+// The tables are brought up to this version of the server before it answers anyone.
+const ready = migrate(db, { migrationsFolder: process.env.MIGRATIONS_DIR ?? 'drizzle' }).then(
+  () =>
+    serve({ fetch: app.fetch, port }, (info) => {
+      console.log(`api listening on :${info.port}`);
+    }),
+  (error: unknown) => refuse(`the database could not be prepared: ${error instanceof Error ? error.message : 'unknown'}`),
+);
 
 function shutdown() {
-  server.close(() => {
-    void pool.end().finally(() => process.exit(0));
+  void ready.then((server) => {
+    server.close(() => {
+      void pool.end().finally(() => process.exit(0));
+    });
   });
 }
 process.on('SIGTERM', shutdown);

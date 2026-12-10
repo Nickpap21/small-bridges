@@ -8,6 +8,9 @@ export * from './curriculum/stages';
 export * from './family/child';
 export * from './family/interest';
 export * from './family/name';
+export * from './family/pairing';
+export * from './family/session';
+export * from './family/sign-in';
 
 export * from './lesson-preparation/draft';
 export * from './lesson-preparation/hash';

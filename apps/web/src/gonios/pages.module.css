@@ -58,7 +58,11 @@
   cursor: pointer;
 }
 
+/* The foot of a page. Two buttons sit one under the other. */
 .bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   margin-top: auto;
   padding-top: 20px;
 }
@@ -222,4 +226,53 @@
 
 .down {
   transform: rotate(90deg);
+}
+
+/* The family's tablets: one row each, with the way to remove it. */
+.tablets {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tabletRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 6px 4px;
+  border-bottom: 2px dotted var(--paper-edge-3);
+}
+
+.tabletText {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  gap: 2px;
+}
+
+.tabletName {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.tabletState {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.tabletRemove {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--paper-edge-3);
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
 }

@@ -6,6 +6,7 @@ import styles from './Home.module.css';
 const PAGES = [
   { to: '/paidi', title: 'home.start', hint: 'home.startHint' },
   { to: '/gonios', title: 'home.notebook', hint: 'home.notebookHint' },
+  { to: '/syskevi', title: 'home.device', hint: 'home.deviceHint' },
   { to: '/gallery', title: 'home.gallery', hint: 'home.galleryHint' },
 ] as const;
 

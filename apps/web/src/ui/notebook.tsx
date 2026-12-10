@@ -158,6 +158,8 @@ interface TextFieldProps {
   maxLength?: number;
   /** More than one line of room, for a text that may not fit on one. It is still one line of text: a line break becomes a space. */
   lines?: number;
+  /** An address or a one-time code: the keyboard that suits it, and the browser may fill it in. */
+  kind?: 'email' | 'code';
   /** What is wrong with the text, in words. The line is always there, so the page does not jump when it appears. */
   problem?: string | null;
   /** What is right about it, when nothing is wrong. */
@@ -165,7 +167,7 @@ interface TextFieldProps {
 }
 
 /** One line of the guardian's own words, with a plain sentence under it about whether it can be used. */
-export function TextField({ id, label, value, onChange, maxLength, lines, problem, fine }: TextFieldProps) {
+export function TextField({ id, label, value, onChange, maxLength, lines, kind, problem, fine }: TextFieldProps) {
   const remark = problem ?? fine;
   const shared = {
     id,
@@ -183,7 +185,15 @@ export function TextField({ id, label, value, onChange, maxLength, lines, proble
       {lines ? (
         <textarea {...shared} rows={lines} className={cx(styles.input, styles.area)} onChange={(event) => onChange(event.target.value.replace(/\s*\n\s*/g, ' '))} />
       ) : (
-        <input {...shared} type="text" className={styles.input} onChange={(event) => onChange(event.target.value)} />
+        <input
+          {...shared}
+          type={kind === 'email' ? 'email' : 'text'}
+          inputMode={kind === 'code' ? 'numeric' : undefined}
+          autoComplete={kind === 'email' ? 'email' : kind === 'code' ? 'one-time-code' : 'off'}
+          autoCapitalize={kind ? 'none' : undefined}
+          className={styles.input}
+          onChange={(event) => onChange(event.target.value)}
+        />
       )}
       {remark && (
         <p id={`${id}-remark`} className={styles.remark} aria-live="polite" data-state={problem ? 'problem' : 'fine'}>
@@ -210,7 +220,7 @@ export function Facts({ rows }: { rows: readonly { label: string; value: string 
 }
 
 /** A row that opens something: a label, the current value, and a chevron. */
-export function ListRow({ label, value, to, onPress }: { label: string; value?: string; to?: string; onPress?: () => void }) {
+export function ListRow({ label, value, to, download, onPress }: { label: string; value?: string; to?: string; download?: string; onPress?: () => void }) {
   const content = (
     <>
       <span className={styles.rowLabel}>{label}</span>
@@ -218,6 +228,14 @@ export function ListRow({ label, value, to, onPress }: { label: string; value?: 
       <Icon name="chevron" size={20} />
     </>
   );
+  if (download) {
+    // A file the server makes; the browser fetches it itself.
+    return (
+      <a href={download} download className={styles.row}>
+        {content}
+      </a>
+    );
+  }
   if (to) {
     return (
       <Link to={to} className={styles.row}>

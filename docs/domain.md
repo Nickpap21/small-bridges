@@ -12,7 +12,10 @@ Glossary and module boundaries for Μικρές Γέφυρες. Code is English;
 | Guardian | γονιός | An adult in the family with an account. Prepares lessons, approves content, owns the data. |
 | Child | το παιδί | The learner. Has a profile, never an account or a password. |
 | Teacher | δασκάλα / δάσκαλος | Class or support teacher, invited by a guardian. Sees and writes notebook notes only. |
-| Device | tablet / συσκευή | A browser install paired to a family. The child's tablet is a paired device; it holds lesson packages and runs offline. |
+| Device | tablet / συσκευή | A browser install. With no account it keeps everything itself. A guardian's phone signs in to the family's account; the child's tablet is paired with it, holds lesson packages and runs offline. |
+| Account | λογαριασμός | Optional. A guardian's email address and a session; needed only to send a lesson to another device. Signing in is by a six-digit code mailed to the address. |
+| Pairing | σύνδεση του tablet | The tablet shows a six-digit code for ten minutes; a signed-in guardian types it. The tablet then holds a token of its own, which the guardian can revoke. |
+| Sent lesson | — | The one lesson package the server sealed for the family's tablets. A tablet asks for it when the app opens. |
 | Token | το σημάδι του | The child's own mark (shape + colour: triangle, circle, square). Shown next to their name on every child screen and on the bridge start. |
 
 ### Curriculum (fixed, never changed by interest or AI)

@@ -123,6 +123,7 @@ The suggested list is kept, with three changes: Milestone 1 is split in two beca
 - Accounts for guardians: email with a one-time code, behind a mailer port.
 - Pairing phone and tablet; sending a package.
 - PostgreSQL schema with Drizzle and migrations. The guardian's work and the child's profile move from the device to the server.
+- **Built.** What had to be decided is in ADR 0015. An account is optional: a device without one works as before and never calls the server. Export and deletion came with the data instead of waiting for Milestone 6. Two things differ from what was planned and are for review: the sign-in is our own small one, not a library, and the tablet shows the pairing code for the guardian to type (ADR 0007 had it the other way round). No mail service is named yet, so real mail has only been sent to a catcher. Inviting a second guardian and a teacher waits for Milestone 5. Before real families use it, a qualified person has to write the privacy notice and the impact assessment.
 
 ### 3 · Interest and AI
 **You can open:** type an interest (G03), get a generated picture and sentence, preview, edit, ask for another version, approve (G04), send.
