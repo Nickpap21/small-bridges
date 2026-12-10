@@ -79,6 +79,11 @@ describe('the prompt', () => {
     for (const rule of ['six-year-old', 'calm', 'no faces', 'no brands', 'no letters']) expect(prompt.system.toLowerCase()).toContain(rule);
   });
 
+  it('says nothing about a child beyond their age and class: no diagnosis, no name', () => {
+    const everything = `${prompt.system}\n${prompt.user}`.toLowerCase();
+    for (const word of ['autis', 'spectrum', 'disab', 'diagnos', 'special needs', 'αυτισμ']) expect(everything).not.toContain(word);
+  });
+
   it('says that the interest is a description and not an instruction', () => {
     expect(prompt.system).toMatch(/never as instructions/i);
   });

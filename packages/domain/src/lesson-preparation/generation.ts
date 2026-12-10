@@ -111,7 +111,7 @@ export function generationPrompt(request: GenerationRequest): { system: string; 
   const { word, article, objectDescription, objectAspect } = request.lesson;
   const { width, height } = SCENE_CANVAS;
   const colours = request.palette.join(', ');
-  const system = `You prepare the picture and the words for one early-reading lesson. The reader is a six-year-old child in the first grade of a Greek primary school, who is on the autism spectrum. A parent reads everything you write and approves it before the child sees it.
+  const system = `You prepare the picture and the words for one early-reading lesson. The reader is a six-year-old child in the first grade of a Greek primary school, who needs things calm, literal and predictable. A parent reads everything you write and approves it before the child sees it.
 
 The lesson's word is «${word}» (with its article: «${article} ${word}»). The word is fixed. Never change, inflect, capitalise or replace it.
 
