@@ -1,6 +1,6 @@
 # Plan
 
-Status: **Milestone 0 merged; Milestones 1a, 1b and 2a built**, each waiting for review. The open questions at the end were answered with "the defaults are fine" on 2026-12-09, so each one now stands as its stated default.
+Status: **Milestone 0 merged; Milestones 1a, 1b, 2a and 2b built**, each waiting for review. The open questions at the end were answered with "the defaults are fine" on 2026-12-09, so each one now stands as its stated default.
 
 ## Where things stand
 
@@ -110,12 +110,19 @@ The suggested list is kept, with three changes: Milestone 1 is split in two beca
 - Domain test-first: a preparation (picture plus approval), the guardian's own words, interests.
 - **Built.** Milestone 2 was split in two so that the part that needs no server can be reviewed on its own; what had to be decided is in ADR 0013. Typing an interest and «Άλλη εκδοχή» wait for the generator (Milestone 3). The book-page step (G05) waits for Milestone 6. The other words and the lines of the two new lessons, and their book pages, need a teacher.
 
-### 2b · Family
-**You can open:** on a phone, sign in, set up the child (G07), and send a prepared lesson to a paired tablet (G06); on the tablet, receive and play it offline.
+### 2b · Setting up the child
+**You can open:** on a phone, from «Το παιδί» (G07): the child's name with the forms Greek gives it, and the order of the steps. On the tablet, «Γράφω» with keys.
 
-- Accounts for guardians; child profile and settings (name forms, token, writing mode including keyboard, stage order, sound, motion).
+- Domain test-first: the forms of a name as a suggestion, moving a stage, writing a word key by key.
+- Three screens the design does not draw, derived in direction Γ for approval.
+- **Built.** Split from the rest of Milestone 2 because it needs no server; what had to be decided is in ADR 0014. The rules that suggest a name's forms, and writing the accent for the child, need a teacher.
+
+### 2c · Family
+**You can open:** on a phone, sign in and send a prepared lesson to a paired tablet (G06); on the tablet, receive and play it offline.
+
+- Accounts for guardians: email with a one-time code, behind a mailer port.
 - Pairing phone and tablet; sending a package.
-- PostgreSQL schema with Drizzle and migrations. The guardian's work moves from the device to the server.
+- PostgreSQL schema with Drizzle and migrations. The guardian's work and the child's profile move from the device to the server.
 
 ### 3 · Interest and AI
 **You can open:** type an interest (G03), get a generated picture and sentence, preview, edit, ask for another version, approve (G04), send.

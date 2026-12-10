@@ -49,6 +49,7 @@ Glossary and module boundaries for Μικρές Γέφυρες. Code is English;
 | --- | --- | --- |
 | Bridge | γέφυρα | The lesson as the child sees it: a start bank, eight planks, an end bank with a flag. The lesson object walks across. |
 | Stage (plank) | βήμα / σανίδα | One of the eight parts. See the table below. |
+| Name forms | οι μορφές του ονόματος | The child's first name as Greek uses it: with its article («ο Γιάννης»), when the child is called («Γιάννη») and when something is theirs («του Γιάννη»). The app suggests them from the name; the guardian's corrections are what is kept. |
 | Stage order | η σειρά των βημάτων | The order of the first seven stages for one child. Set by the guardian, the same for every lesson. `show` is always last. |
 | Step | βήμα 1 από 3 | A part inside a stage (the small dashes on the active plank). |
 | Run | — | One play-through of a package on a device. Its saved place is kept for one walk: the lesson, its picture, the stage order and the writing mode. |
