@@ -1,0 +1,42 @@
+# The whole system on one machine: database, API, and the app behind nginx.
+#   cp .env.example .env   (and set a real password)
+#   docker compose up --build --wait
+#   open http://localhost:8080
+
+services:
+  db:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_USER: small_bridges
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: small_bridges
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U small_bridges -d small_bridges']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      DATABASE_URL: postgres://small_bridges:${POSTGRES_PASSWORD}@db:5432/small_bridges
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      - '${WEB_PORT:-8080}:80'
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db:

@@ -1,0 +1,20 @@
+.word {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.word svg {
+  display: block;
+  overflow: visible;
+}
+
+.fallback {
+  font-family: var(--font-lesson);
+  font-weight: 400;
+  line-height: 1;
+  /* Didact Gothic has one weight; a thin stroke in the same colour brings it close to the drawn letters. */
+  -webkit-text-stroke: 0.035em currentColor;
+  paint-order: stroke fill;
+  white-space: nowrap;
+}

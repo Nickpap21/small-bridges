@@ -1,0 +1,31 @@
+.frame {
+  width: 410px;
+  max-width: 100%;
+  flex-shrink: 0;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: var(--shadow-frame);
+}
+
+.window {
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.window::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: var(--shadow-picture);
+  pointer-events: none;
+}
+
+.closed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 736 / 488;
+  background: var(--kraft);
+}

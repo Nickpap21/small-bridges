@@ -1,0 +1,24 @@
+import type { TFunction } from 'i18next';
+import { demoChild, demoNote } from '../app/demo';
+
+export const NOTEBOOK_TABS = [
+  { id: 'notes', to: '/gonios' },
+  { id: 'lessons', to: '/gonios/mathimata' },
+  { id: 'child', to: '/gonios/paidi' },
+] as const;
+export type NotebookTab = (typeof NOTEBOOK_TABS)[number]['id'];
+
+/** «Τρίτη 8 Δεκεμβρίου» */
+export function longDate(isoDate: string): string {
+  return new Intl.DateTimeFormat('el-GR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${isoDate}T12:00:00Z`));
+}
+
+/** What every notebook page shares: whose notebook, which day, which tabs. */
+export function notebookFrame(t: TFunction) {
+  return {
+    child: { name: demoChild.name.nominative, shape: demoChild.token.shape, colour: demoChild.token.colour },
+    date: longDate(demoNote.date),
+    tabs: NOTEBOOK_TABS.map(({ id, to }) => ({ id, to, label: t(`notebook.tabs.${id}`) })),
+    tabsLabel: t('notebook.tabsLabel'),
+  };
+}

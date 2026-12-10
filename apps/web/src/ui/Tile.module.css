@@ -1,0 +1,80 @@
+.tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-card);
+  transform: rotate(var(--tilt, 0deg));
+  transition:
+    transform var(--motion) var(--motion-ease),
+    background-color var(--motion) var(--motion-ease),
+    box-shadow var(--motion) var(--motion-ease);
+}
+
+.letter {
+  width: 108px;
+  height: 104px;
+}
+
+.syllable {
+  width: 228px;
+  height: 104px;
+}
+
+.word {
+  width: 484px;
+  height: 104px;
+}
+
+.title {
+  width: 330px;
+  height: 150px;
+}
+
+.looseSyllable {
+  width: 172px;
+  height: 132px;
+  box-shadow: var(--shadow-card-loose);
+}
+
+.looseWord {
+  width: 170px;
+  height: 124px;
+  box-shadow: var(--shadow-card-loose);
+}
+
+.pressable {
+  cursor: pointer;
+}
+
+.pressable:active {
+  box-shadow: var(--shadow-card-pressed);
+  transform: translateY(3px) rotate(var(--tilt, 0deg));
+}
+
+.lit {
+  background: var(--yellow);
+}
+
+/* A wrong choice does not flash or shake. It lies down flat and loses its colour. */
+.sunk,
+.sunk.pressable:active {
+  background: var(--card-idle);
+  color: var(--ink-muted);
+  box-shadow: var(--shadow-flat);
+  transform: translateY(6px) rotate(var(--tilt, 0deg));
+}
+
+.spoken {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  display: flex;
+}

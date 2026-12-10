@@ -1,0 +1,108 @@
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px 20px 80px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 800;
+  text-underline-offset: 3px;
+}
+
+.title {
+  margin-top: 8px;
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+.lead,
+.hint {
+  max-width: 62ch;
+  margin-top: 8px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 48px;
+}
+
+.heading {
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+.hint {
+  margin-top: -12px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 28px;
+}
+
+.specimen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+.specimenBody {
+  min-width: 0;
+}
+
+.caption {
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.objects {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 28px;
+  padding: 12px 0;
+}
+
+.slots {
+  display: flex;
+  gap: 24px;
+  padding-bottom: 8px;
+}
+
+.motionSwitch {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+}
+
+.titleCard {
+  width: 330px;
+  max-width: 100%;
+}
+
+.wordCard {
+  width: 484px;
+  max-width: 100%;
+}

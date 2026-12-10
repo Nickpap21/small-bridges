@@ -1,0 +1,111 @@
+.roundWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+}
+
+.withCaption {
+  padding-right: 14px;
+}
+
+.round {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  transition:
+    transform var(--motion) var(--motion-ease),
+    box-shadow var(--motion) var(--motion-ease);
+}
+
+.voice {
+  width: 84px;
+  height: 84px;
+  background: var(--terracotta);
+  color: var(--white);
+  box-shadow: var(--shadow-terracotta);
+}
+
+.paper {
+  width: 64px;
+  height: 64px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-card);
+}
+
+.roundWrap:active .round {
+  transform: translateY(3px);
+}
+
+.roundWrap:active .voice {
+  box-shadow: var(--shadow-terracotta-pressed);
+}
+
+.roundWrap:active .paper {
+  box-shadow: var(--shadow-card-pressed);
+}
+
+.caption {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  border: 0;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    transform var(--motion) var(--motion-ease),
+    box-shadow var(--motion) var(--motion-ease);
+}
+
+.pill:active {
+  transform: translateY(3px);
+}
+
+.large {
+  height: 84px;
+  padding: 0 35px;
+  border-radius: 21px;
+  font-size: 28px;
+}
+
+.medium {
+  height: 72px;
+  padding: 0 30px;
+  border-radius: 18px;
+  font-size: 24px;
+}
+
+.go {
+  background: var(--green);
+  color: var(--white);
+  box-shadow: var(--shadow-green);
+}
+
+.go:active {
+  box-shadow: var(--shadow-green-pressed);
+}
+
+.quiet {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-card);
+}
+
+.quiet:active {
+  box-shadow: var(--shadow-card-pressed);
+}

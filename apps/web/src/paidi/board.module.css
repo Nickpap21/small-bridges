@@ -1,0 +1,49 @@
+/* The child's screen, laid out once at 1180×820 and scaled as a whole (see ui/Fit). */
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  width: 1180px;
+  height: 820px;
+  padding: 30px 56px 34px;
+  overflow: hidden;
+  background: radial-gradient(1100px 700px at 28% 0%, var(--desk-light) 0%, var(--desk) 75%);
+}
+
+.columns {
+  display: flex;
+  flex-grow: 1;
+  gap: 56px;
+  min-height: 0;
+}
+
+.left {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  width: 410px;
+  flex-shrink: 0;
+}
+
+.right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex-grow: 1;
+  gap: 40px;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+.greeting {
+  font-size: 40px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+.lessonWord {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
