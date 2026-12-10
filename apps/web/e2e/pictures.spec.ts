@@ -32,6 +32,8 @@ const words = (about: string) => `${about} ${Math.floor(Math.random() * 1e9)}`;
 async function signedIn(page: Page, path = INTEREST): Promise<void> {
   await signIn(page, newAddress());
   await page.goto(path);
+  // The app shows nothing until it has brought the device and the account together; only then is the device's storage settled.
+  await expect(title(page)).toBeVisible();
 }
 
 /** From the interest page: own words, and the picture made from them. */
@@ -151,7 +153,7 @@ test.describe('a picture in the guardian’s own words', () => {
     await expectStillAndPlain(page);
 
     // Nobody has approved it, here or on the server, and it cannot be opened for the child.
-    expect(await keptPreparation(page, 'papi')).toEqual({ interest: about, sentence: 'Το παπί είναι κοντά στο δέντρο.', approved: false });
+    await expect.poll(() => keptPreparation(page, 'papi')).toEqual({ interest: about, sentence: 'Το παπί είναι κοντά στο δέντρο.', approved: false });
     expect(await onServer(page)).toEqual({ interest: about, approved: false });
     await page.goto('/gonios/mathimata/papi/etoimo');
     await expect(page).toHaveURL(new RegExp(`${PREVIEW}$`));
@@ -197,7 +199,7 @@ test.describe('a picture in the guardian’s own words', () => {
     await expect(preview(page)).toHaveAccessibleName('Ένα σπίτι και ένα δέντρο πάνω σε έναν λόφο. Ο ήλιος είναι ψηλά.');
     await expect(sentence(page)).toHaveValue('Το παπί είναι δίπλα στο σπίτι.');
     await expect(page.locator('[data-lesson-object="duck"]')).toHaveCount(1);
-    expect(await keptPreparation(page, 'papi')).toEqual({ interest: about, sentence: 'Το παπί είναι δίπλα στο σπίτι.', approved: false });
+    await expect.poll(() => keptPreparation(page, 'papi')).toEqual({ interest: about, sentence: 'Το παπί είναι δίπλα στο σπίτι.', approved: false });
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 
@@ -206,6 +208,7 @@ test.describe('a picture in the guardian’s own words', () => {
     await expect(sentence(page)).toHaveValue('Το παπί κρατά μια ομπρέλα.');
     await another(page).click();
     await expect(sentence(page)).toHaveValue(/^Το παπί είναι /);
+    await expect.poll(async () => (await keptPreparation(page, 'papi'))?.sentence).toMatch(/^Το παπί είναι /);
     expect(await keptPreparation(page, 'papi')).toMatchObject({ interest: 'το δελτίο καιρού', approved: false });
     // Choosing the saved interest again is the work done so far, not the team's picture.
     await page.getByRole('link', { name: 'Πίσω' }).click();
