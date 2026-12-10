@@ -355,14 +355,20 @@
 
 .rowLabel {
   flex-grow: 1;
+  flex-shrink: 0;
   font-size: 16px;
   font-weight: 700;
 }
 
+/* A value too long for the row (an address) is cut with an ellipsis; the page it opens shows it whole. */
 .rowValue {
+  min-width: 0;
+  overflow: hidden;
   font-size: 14px;
   font-weight: 600;
   color: var(--ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .segmented {
