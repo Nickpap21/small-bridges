@@ -9,10 +9,12 @@ export * from './family/child';
 export * from './family/interest';
 export * from './family/name';
 export * from './family/pairing';
+export * from './family/pictures';
 export * from './family/session';
 export * from './family/sign-in';
 
 export * from './lesson-preparation/draft';
+export * from './lesson-preparation/generation';
 export * from './lesson-preparation/hash';
 export * from './lesson-preparation/package';
 export * from './lesson-preparation/preparation';

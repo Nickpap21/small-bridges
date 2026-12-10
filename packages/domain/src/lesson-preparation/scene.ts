@@ -58,7 +58,8 @@ function sanitizeWord(raw: unknown): string | null {
   return word;
 }
 
-function sameWord(a: string, b: string): boolean {
+/** The same word whatever the capitals: «Παπί» is «παπί». */
+export function sameWord(a: string, b: string): boolean {
   return a.normalize('NFC').toLocaleLowerCase('el') === b.normalize('NFC').toLocaleLowerCase('el');
 }
 

@@ -4,7 +4,8 @@
  * free text from a person, so it is cleaned before it is stored, shown, or
  * put anywhere near a model.
  */
-export const INTEREST_LENGTH = 60;
+/** Room for a sentence in the guardian's own words, and no more than that. */
+export const INTEREST_LENGTH = 120;
 
 /** Letters, digits, spaces and a little punctuation, on one line. Null when nothing is left. */
 export function sanitizeInterest(raw: unknown): string | null {

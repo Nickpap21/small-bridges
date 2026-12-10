@@ -45,7 +45,7 @@ function plainText(raw: unknown, limit: number): string | null {
 }
 
 /** The word must stand on its own, spelled exactly: «παπί», not «παπιά» or «παπίτσα». */
-function containsWord(text: string, word: string): boolean {
+export function containsWord(text: string, word: string): boolean {
   return text.split(/[^Ͱ-Ͽἀ-῿]+/).includes(word);
 }
 
