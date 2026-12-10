@@ -65,8 +65,11 @@ describe('progress through a lesson', () => {
     expect(writeFinished({ mode: 'trace', written: [true, true, true, true] })).toBe(true);
   });
 
-  it('uses cards for the keyboard mode until the keyboard has a screen', () => {
-    expect(startProgress(lesson, 'keyboard').write.mode).toBe('cards');
+  it('writes with keys when that is how this child writes, and is finished when every letter is written', () => {
+    const write = startProgress(lesson, 'keyboard').write;
+    expect(write).toEqual({ mode: 'keyboard', keys: { targets: ['π', 'α', 'π', 'ί'], written: 0, sunk: null } });
+    expect(writeFinished(write)).toBe(false);
+    expect(writeFinished({ mode: 'keyboard', keys: { targets: ['π', 'α', 'π', 'ί'], written: 4, sunk: null } })).toBe(true);
   });
 
   it('uses cards instead of a finger for a word with a letter that has no drawing yet', () => {

@@ -7,6 +7,7 @@ export * from './curriculum/shapes';
 export * from './curriculum/stages';
 export * from './family/child';
 export * from './family/interest';
+export * from './family/name';
 
 export * from './lesson-preparation/draft';
 export * from './lesson-preparation/hash';
@@ -24,3 +25,4 @@ export * from './lesson-play/read';
 export * from './lesson-play/see';
 export * from './lesson-play/speech';
 export * from './lesson-play/trace';
+export * from './lesson-play/typing';

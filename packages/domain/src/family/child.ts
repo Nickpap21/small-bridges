@@ -46,9 +46,14 @@ function oneOf<T extends string>(options: readonly T[], value: unknown, fallback
   return typeof value === 'string' && (options as readonly string[]).includes(value) ? (value as T) : fallback;
 }
 
-function nameForm(value: unknown): string {
+export function nameForm(value: unknown): string {
   // Letters, spaces, hyphens and apostrophes: enough for any name, and nothing that could be markup.
   return typeof value === 'string' ? value.normalize('NFC').replace(/[^\p{L}\p{M} '’-]/gu, '').trim().slice(0, NAME_LENGTH) : '';
+}
+
+/** Most names that end in -ς take «ο». It is only a first guess; the guardian's choice, once made, is kept. */
+export function guessArticle(nominative: string): NameArticle {
+  return nominative.endsWith('ς') ? 'ο' : 'η';
 }
 
 /**
@@ -59,8 +64,7 @@ export function sanitizeChildSettings(raw: unknown): ChildSettings | null {
   if (!isRecord(raw) || !isRecord(raw.name)) return null;
   const nominative = nameForm(raw.name.nominative);
   if (nominative === '') return null;
-  // Most names that end in -ς take «ο». It is only a first guess; the guardian's choice, once made, is kept.
-  const article = oneOf(NAME_ARTICLES, raw.name.article, nominative.endsWith('ς') ? 'ο' : 'η');
+  const article = oneOf(NAME_ARTICLES, raw.name.article, guessArticle(nominative));
   return {
     name: { article, nominative, vocative: nameForm(raw.name.vocative) || nominative, genitive: nameForm(raw.name.genitive) || nominative },
     token: oneOf(TOKEN_SHAPES, raw.token, 'triangle'),

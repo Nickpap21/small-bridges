@@ -30,3 +30,16 @@ export function buildStageOrder(saved?: unknown): Stage[] {
   }
   return [...order, 'show'];
 }
+
+/**
+ * The order with one stage a place earlier (-1) or later (1). At either end
+ * nothing changes, and `show` neither moves nor is passed.
+ */
+export function moveStage(order: unknown, stage: MovableStage, by: -1 | 1): Stage[] {
+  const full = buildStageOrder(order);
+  const movable = full.slice(0, -1);
+  const from = movable.indexOf(stage);
+  const other = movable[from + by];
+  if (from === -1 || other === undefined) return full;
+  return buildStageOrder(movable.map((entry, index) => (index === from ? other : index === from + by ? stage : entry)));
+}

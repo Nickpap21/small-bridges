@@ -9,6 +9,7 @@ import { listenFinished, listenStart, type ListenState } from './listen';
 import { makeFinished, makeStart, type MakeState } from './make';
 import { readFinished, startReading, type ReadState } from './read';
 import { seeFinished, seeStart, type SeeState } from './see';
+import { startTyping, typingFinished, type Typing } from './typing';
 
 /** Λύνω has three small steps, always in this order. */
 export const SOLVE_STEPS = ['find', 'join', 'letters'] as const;
@@ -20,7 +21,7 @@ export interface SolveState {
   letters: Arrangement;
 }
 
-export type WriteState = { mode: 'trace'; written: boolean[] } | { mode: 'cards'; cards: Arrangement };
+export type WriteState = { mode: 'trace'; written: boolean[] } | { mode: 'cards'; cards: Arrangement } | { mode: 'keyboard'; keys: Typing };
 
 /**
  * Where the child is inside each stage. It holds what is on the table (which
@@ -41,7 +42,7 @@ export function startWriting(lesson: CurriculumLesson, mode: WritingMode): Write
   const letters = lesson.letters.flat();
   // Writing over a word needs every one of its letters drawn; a word with a letter that is not drawn yet is written with cards.
   if (mode === 'trace' && layoutWord(lesson.word)) return { mode: 'trace', written: letters.map(() => false) };
-  // The keyboard has no screen yet; until it does, the child writes with cards.
+  if (mode === 'keyboard') return { mode: 'keyboard', keys: startTyping(letters) };
   return { mode: 'cards', cards: createArrangement('letter', letters, lesson.extraLetters, `${lesson.id}:write`) };
 }
 
@@ -67,7 +68,8 @@ export function solveStepSolved(step: SolveStep, solve: SolveState): boolean {
 }
 
 export function writeFinished(write: WriteState): boolean {
-  return write.mode === 'trace' ? write.written.every(Boolean) : arrangementSolved(write.cards);
+  if (write.mode === 'trace') return write.written.every(Boolean);
+  return write.mode === 'cards' ? arrangementSolved(write.cards) : typingFinished(write.keys);
 }
 
 /** Whether the child may walk on to the next plank. */
