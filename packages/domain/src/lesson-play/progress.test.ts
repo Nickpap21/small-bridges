@@ -65,6 +65,11 @@ describe('progress through a lesson', () => {
     expect(startProgress(lesson, 'keyboard').write.mode).toBe('cards');
   });
 
+  it('uses cards instead of a finger for a word with a letter that has no drawing yet', () => {
+    const word = { ...lesson, word: 'ζώο', syllables: ['ζώ', 'ο'], letters: [['ζ', 'ώ'], ['ο']] };
+    expect(startProgress(word, 'trace').write.mode).toBe('cards');
+  });
+
   it('keeps no score: nothing in it counts tries or measures time', () => {
     const keys = JSON.stringify(startProgress(lesson, 'cards')).match(/"[a-zA-Z]+":/g) ?? [];
     for (const key of keys) expect(key).not.toMatch(/count|score|tries|attempt|wrong|time|duration|streak|points/i);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseLessonRow, type LessonRow } from './lesson';
+import { nameWithArticle, parseLessonRow, type LessonRow } from './lesson';
 
 const papi: LessonRow = {
   id: 'papi',
@@ -105,5 +105,12 @@ describe('a row of the curriculum table', () => {
     expect(parseLessonRow(null, options).ok).toBe(false);
     expect(parseLessonRow('παπί', options).ok).toBe(false);
     expect(parseLessonRow({ ...papi, word: 42 }, options).ok).toBe(false);
+  });
+});
+
+describe('the name of the lesson object', () => {
+  it('starts with the article, capitalised, as at the start of a sentence', () => {
+    expect(nameWithArticle({ article: 'το', word: 'παπί' })).toBe('Το παπί');
+    expect(nameWithArticle({ article: 'η', word: 'πίτα' })).toBe('Η πίτα');
   });
 });

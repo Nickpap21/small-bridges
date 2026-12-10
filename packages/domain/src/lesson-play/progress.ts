@@ -1,4 +1,5 @@
 import type { CurriculumLesson } from '../curriculum/lesson';
+import { layoutWord } from '../curriculum/letters';
 import type { Stage } from '../curriculum/stages';
 import type { WritingMode } from '../family/child';
 import { arrangementSolved, createArrangement, type Arrangement } from './arrange';
@@ -32,7 +33,8 @@ export interface Progress {
 
 export function startWriting(lesson: CurriculumLesson, mode: WritingMode): WriteState {
   const letters = lesson.letters.flat();
-  if (mode === 'trace') return { mode: 'trace', written: letters.map(() => false) };
+  // Writing over a word needs every one of its letters drawn; a word with a letter that is not drawn yet is written with cards.
+  if (mode === 'trace' && layoutWord(lesson.word)) return { mode: 'trace', written: letters.map(() => false) };
   // The keyboard has no screen yet; until it does, the child writes with cards.
   return { mode: 'cards', cards: createArrangement('letter', letters, lesson.extraLetters, `${lesson.id}:write`) };
 }

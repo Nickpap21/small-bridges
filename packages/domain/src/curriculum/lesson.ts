@@ -215,3 +215,8 @@ export function parseLessonRow(raw: unknown, options: LessonOptions): LessonResu
     },
   };
 }
+
+/** The word with its article, as a sentence starts: «Το παπί». */
+export function nameWithArticle(lesson: Pick<CurriculumLesson, 'article' | 'word'>): string {
+  return `${lesson.article.charAt(0).toLocaleUpperCase('el')}${lesson.article.slice(1)} ${lesson.word}`;
+}

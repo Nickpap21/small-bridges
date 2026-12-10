@@ -1,0 +1,18 @@
+[
+  {
+    "id": "papi",
+    "unit": "1",
+    "order": "1",
+    "word": "παπί",
+    "article": "το",
+    "syllables": "πα-πί",
+    "goal": "Διαβάζω «πα» και «πί». Τα ενώνω και γράφω «παπί».",
+    "new_letters": "π α ι",
+    "other_words": "πίτα, πανί",
+    "extra_syllable": "τα",
+    "extra_letters": "τ ν",
+    "read_together": "Πα πα πα / Πι πι πι",
+    "pages": "10-11",
+    "object": "duck"
+  }
+]
