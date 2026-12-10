@@ -1,4 +1,17 @@
-import { prepare, readKeyProvider, readLessonPackage, readPreparation, sanitizeChildSettings, sanitizeInterest, type ChildSettings, type KeyProvider, type LessonPackage, type Preparation } from '@small-bridges/domain';
+import {
+  prepare,
+  readKeyProvider,
+  readLessonPackage,
+  readPreparation,
+  readVoice,
+  sanitizeChildSettings,
+  sanitizeInterest,
+  type ChildSettings,
+  type KeyProvider,
+  type LessonPackage,
+  type Preparation,
+  type VoiceClip,
+} from '@small-bridges/domain';
 import type { Answer, Api } from '../api/client';
 import { draftCheck, findLesson, lessons } from '../content/bundled';
 import { resealed, type Device } from './device';
@@ -13,7 +26,10 @@ import { resealed, type Device } from './device';
  * - an approval is never sent. The device asks the server to approve, as the
  *   signed-in guardian, a picture that a guardian approved here. A picture
  *   only the team checked arrives unapproved: with an account, a guardian of
- *   the family approves every picture before it is sent.
+ *   the family approves every picture before it is sent;
+ * - the guardian's recorded voice is not replaced wholesale. Each clip is
+ *   sent or removed on its own (see `DeviceStore`), so that a recording made
+ *   on one device is never lost to what another device happens to hold.
  */
 export interface FamilyWork {
   child: ChildSettings | null;
@@ -22,6 +38,8 @@ export interface FamilyWork {
   /** The lesson that was sent to the family's tablets, if any. */
   sent: { lessonId: string } | null;
   tablets: readonly { id: string; hasSent: boolean }[];
+  /** The clips of the guardian's voice the family holds. */
+  voice: readonly VoiceClip[];
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -38,7 +56,7 @@ export function readFamily(raw: unknown): FamilyWork | null {
   }
   const tablets = (Array.isArray(raw.devices) ? raw.devices : []).flatMap((device) => (isRecord(device) && typeof device.id === 'string' ? [{ id: device.id, hasSent: device.hasSent === true }] : []));
   const sent = isRecord(raw.sent) && typeof raw.sent.lessonId === 'string' ? { lessonId: raw.sent.lessonId } : null;
-  return { child: sanitizeChildSettings(raw.child), interest: sanitizeInterest(raw.interest), preparations, sent, tablets };
+  return { child: sanitizeChildSettings(raw.child), interest: sanitizeInterest(raw.interest), preparations, sent, tablets, voice: readVoice(raw.voice) };
 }
 
 type Work = Pick<Device, 'child' | 'interest' | 'preparations'>;
@@ -79,10 +97,14 @@ export async function syncFamily(api: Api, work: Work, unsent: boolean): Promise
   return pushed.ok ? read() : failed(pushed.error);
 }
 
-/** The device once the family's work has taken the place of its own. The lesson on it stays, sealed for the child as the family has them. */
-export function withFamily(device: Device, family: FamilyWork): Device {
+/**
+ * The device once the family's work has taken the place of its own. The
+ * lesson on it stays, sealed for the child as the family has them, with the
+ * clips this device holds (`voice`).
+ */
+export function withFamily(device: Device, family: FamilyWork, voice: readonly VoiceClip[] = device.voice): Device {
   const child = family.child ?? device.child;
-  return { child, interest: family.interest ?? device.interest, preparations: family.preparations, lesson: resealed(device.lesson, child) };
+  return { child, interest: family.interest ?? device.interest, preparations: family.preparations, lesson: resealed(device.lesson, child, voice), voice };
 }
 
 export type Fetched = { state: 'lesson'; package: LessonPackage } | { state: 'none' } | { state: 'revoked' } | { state: 'offline' };

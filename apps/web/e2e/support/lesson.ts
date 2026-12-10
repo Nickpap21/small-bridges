@@ -10,6 +10,7 @@ import type { Progress } from '@small-bridges/domain';
 declare global {
   interface Window {
     __said: string[];
+    __played: string[];
   }
 }
 
@@ -48,6 +49,28 @@ export async function listen(page: Page): Promise<void> {
     };
     Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: voice });
   });
+}
+
+/**
+ * Notes each recorded clip the page plays, so a test can tell the guardian's
+ * voice from the device's. The clip itself is really played. Call before
+ * opening the page.
+ */
+export async function hear(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const played: string[] = [];
+    Object.defineProperty(window, '__played', { value: played });
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      played.push(this.src.slice(0, 5));
+      return play.call(this);
+    };
+  });
+}
+
+/** How many recorded clips were played since the page opened, or since the last time this was asked. */
+export async function heard(page: Page): Promise<number> {
+  return page.evaluate(() => window.__played.splice(0).length);
 }
 
 /** Everything said since the page opened, or since the last time this was asked. */
@@ -92,7 +115,7 @@ export async function kept(page: Page): Promise<KeptPlace | null> {
  * first and the device writes a moment later, so a test that is about to
  * reload the page polls this first.
  */
-export async function stored(page: Page, store: 'settings' | 'packages' | 'preparations' | 'runs', key: string): Promise<unknown> {
+export async function stored(page: Page, store: 'settings' | 'packages' | 'preparations' | 'runs' | 'voice', key: string): Promise<unknown> {
   return page.evaluate(
     ([table, row]) =>
       new Promise<unknown>((resolve, reject) => {

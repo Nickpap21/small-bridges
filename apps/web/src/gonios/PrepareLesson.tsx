@@ -19,10 +19,12 @@ import { useAccount, useFamily, useTablet } from '../app/tablet';
 import { draftCheck, findLesson, type BundledLesson } from '../content/bundled';
 import { SceneSvg } from '../scene/SceneSvg';
 import { PictureFrame } from '../ui/PictureFrame';
-import { Chips, Facts, FlowShell, PhoneButton, TextField } from '../ui/notebook';
+import { Chips, Facts, FlowShell, ListRow, PhoneButton, TextField } from '../ui/notebook';
 import { ACCOUNT_PATH, ADD_TABLET_PATH, PICTURES_PATH, withReturn } from './account-path';
 import styles from './pages.module.css';
 import { LESSONS_PATH, furthestStep, preparePath } from './prepare-path';
+import { voicePath } from './VoicePage';
+import { worksheetPath } from './WorksheetPage';
 
 /**
  * Making a lesson ready for the child, one page at a time: what the child
@@ -334,6 +336,9 @@ function ReadyStep({ entry, preparation }: StepProps) {
           { label: t('prepare.ready.steps'), value: t(`prepare.ready.stepsValue.${child.name.article}`, { count: child.stageOrder.length, name: child.name.genitive }) },
         ]}
       />
+      {/* Not on board G06: the two things that belong to one lesson and have no other way in. */}
+      <ListRow label={t('prepare.ready.voice')} to={voicePath(lesson.id)} />
+      <ListRow label={t('prepare.ready.worksheet')} to={worksheetPath(lesson.id)} />
       <div className={styles.bottom}>
         {sending !== 'no' && sending !== 'busy' && (
           <p className={styles.hint} role="status">

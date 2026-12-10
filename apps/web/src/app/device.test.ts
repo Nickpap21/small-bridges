@@ -69,7 +69,7 @@ describe('a device that has been used', () => {
 
   it('opens a stored lesson with the lesson’s row as this version of the app has it', async () => {
     const { row, bookTitle, object, draft, approval } = bundledLesson;
-    const old = buildLessonPackage({ row: { ...row, pages: '12-13' }, book: bookTitle, object, draft, approval, child: defaultChild });
+    const old = buildLessonPackage({ row: { ...row, pages: '12-13' }, book: bookTitle, object, draft, approval, child: defaultChild, voice: [] });
     if (!old.ok) throw new Error(old.reason);
     await storePackage(db, old.package);
     await writeCurrent(db, 'papi');
@@ -146,11 +146,11 @@ describe('a change of the child’s settings', () => {
   it('seals the same lesson again, with the same picture and approval', () => {
     const pkg = buildBundledPackage(defaultChild);
     const child = { ...defaultChild, sound: 'off' as const };
-    const again = resealed(pkg, child);
+    const again = resealed(pkg, child, []);
     expect(again.child).toEqual(child);
     expect(again.id).not.toBe(pkg.id);
     expect({ ...again, id: '', child: null }).toEqual({ ...pkg, id: '', child: null });
-    expect(resealed(pkg, defaultChild)).toEqual(pkg);
+    expect(resealed(pkg, defaultChild, [])).toEqual(pkg);
   });
 
   it('is kept with the seeded preparation', async () => {

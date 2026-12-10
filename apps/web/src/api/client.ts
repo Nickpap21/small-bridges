@@ -39,6 +39,36 @@ async function call({ method, path, body, token, signal }: Call): Promise<Answer
   }
 }
 
+const place = (kind: string, text: string) => `/family/voice/${encodeURIComponent(kind)}/${encodeURIComponent(text)}`;
+
+/** Sends a sound file as it is. The answer is JSON, like every other answer. */
+async function upload(path: string, sound: Blob, type: string): Promise<Answer<unknown>> {
+  try {
+    const response = await fetch(`/api${path}`, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': type }, body: sound });
+    if (!(response.headers.get('Content-Type') ?? '').startsWith('application/json')) return { ok: false, error: 'offline' };
+    const data: unknown = await response.json();
+    if (response.ok) return { ok: true, value: data };
+    const error = (data as { error?: unknown } | null)?.error;
+    return { ok: false, error: typeof error === 'string' ? error : 'server' };
+  } catch {
+    return { ok: false, error: 'offline' };
+  }
+}
+
+/** Fetches a sound file. Whoever asked checks its fingerprint before keeping it. */
+async function sound(path: string, token?: string): Promise<Answer<ArrayBuffer>> {
+  try {
+    const response = await fetch(`/api${path}`, { credentials: 'same-origin', headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    const kind = response.headers.get('Content-Type') ?? '';
+    if (response.ok && kind.startsWith('application/octet-stream')) return { ok: true, value: await response.arrayBuffer() };
+    if (!kind.startsWith('application/json')) return { ok: false, error: 'offline' };
+    const error = ((await response.json()) as { error?: unknown } | null)?.error;
+    return { ok: false, error: typeof error === 'string' ? error : 'server' };
+  } catch {
+    return { ok: false, error: 'offline' };
+  }
+}
+
 /** What the server says is not trusted more than what the device stored: the caller reads it through the domain's validators. */
 export const api = {
   askCode: (email: string) => call({ method: 'POST', path: '/auth/code', body: { email } }),
@@ -55,6 +85,10 @@ export const api = {
   pictures: () => call({ method: 'GET', path: '/family/ai' }),
   keepKey: (provider: string, key: string) => call({ method: 'PUT', path: '/family/ai/key', body: { provider, key } }),
   forgetKey: () => call({ method: 'DELETE', path: '/family/ai/key' }),
+  /** The guardian's recorded voice (ADR 0017): one clip for a letter, a syllable or a word. */
+  keepClip: (kind: string, text: string, recorded: Blob, type: string) => upload(place(kind, text), recorded, type),
+  forgetClip: (kind: string, text: string) => call({ method: 'DELETE', path: place(kind, text) }),
+  clip: (fingerprint: string) => sound(`/family/voice/${encodeURIComponent(fingerprint)}`),
   send: (lessonId: string) => call({ method: 'POST', path: '/family/sent', body: { lessonId } }),
   addTablet: (code: string) => call({ method: 'POST', path: '/family/devices', body: { code } }),
   removeTablet: (id: string) => call({ method: 'DELETE', path: `/family/devices/${encodeURIComponent(id)}` }),
@@ -62,6 +96,7 @@ export const api = {
   startPairing: () => call({ method: 'POST', path: '/pairings', body: {} }),
   collect: (id: string, secret: string) => call({ method: 'POST', path: `/pairings/${encodeURIComponent(id)}/collect`, body: { secret } }),
   deviceLesson: (token: string) => call({ method: 'GET', path: '/device/lesson', token }),
+  deviceClip: (token: string, fingerprint: string) => sound(`/device/voice/${encodeURIComponent(fingerprint)}`, token),
   deviceHolds: (token: string, packageId: string) => call({ method: 'PUT', path: '/device/holds', body: { packageId }, token }),
 };
 

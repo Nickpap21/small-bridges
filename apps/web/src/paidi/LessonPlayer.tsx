@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SnapshotFrom, StateValue } from 'xstate';
 import type { LessonEvent, LessonMachine } from '../lesson-play/machine';
-import { deviceVoice } from '../lesson-play/speaker';
+import { familyVoice } from '../lesson-play/speaker';
 import type { Frame } from './Board';
 import { ListenBoard } from './ListenBoard';
 import { ChooseBoard, ColourBoard, PuzzleBoard, SongBoard } from './MakeBoards';
@@ -22,6 +22,8 @@ interface Props {
   machine: LessonMachine;
   /** The child's saved place, already checked. */
   saved: SnapshotFrom<LessonMachine> | undefined;
+  /** The guardian's recorded clips this lesson names, by the key of what each says. Empty when there are none. */
+  sounds: ReadonlyMap<string, Blob>;
   onSave: (snapshot: unknown) => void;
 }
 
@@ -60,12 +62,13 @@ const WALKING: readonly LessonEvent['type'][] = ['START', 'NEXT', 'GO_TO', 'CLOS
  * passes on what the child does, says what the machine asks to be said, and
  * saves the child's place after every step.
  */
-export function LessonPlayer({ pkg, machine, saved, onSave }: Props) {
+export function LessonPlayer({ pkg, machine, saved, sounds, onSave }: Props) {
   const { t } = useTranslation();
   const actor = useActorRef(machine, saved ? { snapshot: saved } : {});
   const value = useSelector(actor, (snapshot) => snapshot.value);
   const progress = useSelector(actor, (snapshot) => snapshot.context.progress);
-  const speaker = useMemo(() => deviceVoice(pkg.child.sound), [pkg.child.sound]);
+  // Where the guardian recorded a letter, a syllable or a word, the child hears them; the device says the rest.
+  const speaker = useMemo(() => familyVoice(pkg.child.sound, sounds), [pkg.child.sound, sounds]);
 
   useEffect(() => {
     const saving = actor.subscribe(() => onSave(actor.getPersistedSnapshot()));

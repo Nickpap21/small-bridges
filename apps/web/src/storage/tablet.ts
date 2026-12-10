@@ -2,12 +2,15 @@ import {
   contentHash,
   readLessonPackage,
   readPreparation,
+  readVoiceClip,
   sanitizeChildSettings,
   sanitizeInterest,
+  voiceItem,
   type ChildSettings,
   type DraftCheck,
   type LessonPackage,
   type Preparation,
+  type VoiceClip,
 } from '@small-bridges/domain';
 import Dexie, { type Table } from 'dexie';
 import type { Recording } from '../lesson-play/recorder';
@@ -15,16 +18,16 @@ import type { Recording } from '../lesson-play/recorder';
 /**
  * What this device keeps. For the child: their settings, the lessons that
  * were put on it, which of them opens, where the child is in each, and the
- * one recording of reading together per lesson. For the guardian, as long as
- * there are no accounts: what the child loves and the lessons being
- * prepared. Everything is read back through the domain's validators; what
- * does not pass is treated as absent.
+ * one recording of reading together per lesson. For the guardian: what the
+ * child loves, the lessons being prepared, and their own recorded voice.
+ * Everything is read back through the domain's validators; what does not
+ * pass is treated as absent.
  *
- * Nothing here leaves the device. There are no ids of people, only the
- * lesson's own id.
+ * Without an account nothing here leaves the device. There are no ids of
+ * people, only the lesson's own id.
  */
 interface SettingsRecord {
-  key: 'child' | 'current' | 'interest' | 'account' | 'link' | 'holds' | 'unsent';
+  key: 'child' | 'current' | 'interest' | 'account' | 'link' | 'holds' | 'unsent' | 'voiceGone';
   value: unknown;
 }
 
@@ -53,18 +56,33 @@ interface RecordingRecord {
   at: number;
 }
 
+/**
+ * One clip of the guardian's voice (ADR 0017): which letter, syllable or
+ * word it is of, and its sound. The sound is missing while the family holds
+ * a clip that this device has not fetched yet.
+ */
+interface VoiceRecord {
+  key: string;
+  clip: unknown;
+  sound?: Blob;
+  /** True once the family's account holds exactly this clip. */
+  sent: boolean;
+}
+
 export class TabletDb extends Dexie {
   settings!: Table<SettingsRecord, string>;
   packages!: Table<PackageRecord, string>;
   runs!: Table<RunRecord, string>;
   recordings!: Table<RecordingRecord, string>;
   preparations!: Table<PreparationRecord, string>;
+  voice!: Table<VoiceRecord, string>;
 
   constructor(name = 'small-bridges') {
     super(name);
     this.version(1).stores({ settings: 'key', packages: 'lessonId', runs: 'lessonId' });
     this.version(2).stores({ recordings: 'lessonId' });
     this.version(3).stores({ preparations: 'lessonId' });
+    this.version(4).stores({ voice: 'key' });
   }
 }
 
@@ -152,13 +170,14 @@ export async function replacePreparations(db: TabletDb, preparations: readonly P
 /**
  * Empties the child's side of this device: the lessons on it, the child's
  * place in them, the recordings, the child's settings and the pairing. With
- * `everything`, the guardian's side goes too and the device is as new.
+ * `everything`, the guardian's side goes too (their recorded voice with it)
+ * and the device is as new.
  */
 export async function emptyDevice(db: TabletDb, everything: boolean): Promise<void> {
-  await db.transaction('rw', [db.settings, db.packages, db.runs, db.recordings, db.preparations], async () => {
+  await db.transaction('rw', [db.settings, db.packages, db.runs, db.recordings, db.preparations, db.voice], async () => {
     await Promise.all([db.packages.clear(), db.runs.clear(), db.recordings.clear()]);
     if (everything) {
-      await Promise.all([db.settings.clear(), db.preparations.clear()]);
+      await Promise.all([db.settings.clear(), db.preparations.clear(), db.voice.clear()]);
     } else {
       await db.settings.bulkDelete(['child', 'current', 'link', 'holds']);
     }
@@ -218,6 +237,80 @@ export async function forgetRecording(db: TabletDb, lessonId: string): Promise<v
 export async function forgetOldRecordings(db: TabletDb, now: number): Promise<void> {
   const limit = now - RECORDING_DAYS * DAY;
   await db.recordings.filter((record) => typeof record.at !== 'number' || record.at < limit || record.at > now + DAY).delete();
+}
+
+// The guardian's recorded voice
+
+/** A clip as this device has it: whether its sound is here, and whether the account has it. */
+export interface KeptClip {
+  clip: VoiceClip;
+  held: boolean;
+  sent: boolean;
+}
+
+function readKept(record: VoiceRecord): KeptClip | null {
+  const clip = readVoiceClip(record.clip);
+  if (!clip || clip.key !== record.key) return null;
+  return { clip, held: record.sound instanceof Blob && record.sound.size === clip.size, sent: record.sent === true };
+}
+
+/** Every clip this device knows of, in a fixed order. */
+export async function readVoiceKept(db: TabletDb): Promise<KeptClip[]> {
+  const kept = (await db.voice.toArray()).flatMap((record) => readKept(record) ?? []);
+  return kept.sort((a, b) => (a.clip.key < b.clip.key ? -1 : 1));
+}
+
+/** Keeps a clip with its sound, in place of the one that was there for the same letter, syllable or word. */
+export async function keepVoiceClip(db: TabletDb, clip: VoiceClip, sound: Blob, sent: boolean): Promise<void> {
+  await db.voice.put({ key: clip.key, clip, sound, sent });
+}
+
+/** Notes a clip the family holds whose sound this device has not fetched yet. A sound already here for the same clip stays. */
+export async function expectVoiceClip(db: TabletDb, clip: VoiceClip): Promise<void> {
+  await db.transaction('rw', db.voice, async () => {
+    const before = await db.voice.get(clip.key);
+    const same = before !== undefined && readKept(before)?.clip.clip === clip.clip;
+    await db.voice.put({ key: clip.key, clip, sent: true, ...(same && before.sound ? { sound: before.sound } : {}) });
+  });
+}
+
+export async function markVoiceSent(db: TabletDb, clip: VoiceClip): Promise<void> {
+  await db.voice.where('key').equals(clip.key).modify((record) => {
+    // Only if it is still the same recording: a newer one has yet to be sent.
+    if (readVoiceClip(record.clip)?.clip === clip.clip) record.sent = true;
+  });
+}
+
+export async function forgetVoiceClip(db: TabletDb, key: string): Promise<void> {
+  await db.voice.delete(key);
+}
+
+/** The sound of a clip, or null when this device does not hold exactly that recording. */
+export async function readVoiceSound(db: TabletDb, clip: VoiceClip): Promise<Blob | null> {
+  const record = await db.voice.get(clip.key);
+  const kept = record && readKept(record);
+  return record?.sound && kept?.held && kept.clip.clip === clip.clip ? record.sound : null;
+}
+
+/**
+ * Clips that were removed here and whose removal has not reached the account
+ * yet, by key. Kept so that the removal is sent when there is a connection.
+ */
+export async function readVoiceGone(db: TabletDb): Promise<string[]> {
+  const value = (await db.settings.get('voiceGone'))?.value;
+  return Array.isArray(value) ? value.filter((key): key is string => typeof key === 'string' && voiceKeyParts(key) !== null) : [];
+}
+
+export async function writeVoiceGone(db: TabletDb, keys: readonly string[]): Promise<void> {
+  if (keys.length === 0) await db.settings.delete('voiceGone');
+  else await db.settings.put({ key: 'voiceGone', value: [...new Set(keys)] });
+}
+
+/** The kind and the text a clip's key stands for, or null when it is not a key. */
+export function voiceKeyParts(key: string): { kind: string; text: string } | null {
+  const at = key.indexOf(':');
+  const item = at < 0 ? null : voiceItem(key.slice(0, at), key.slice(at + 1));
+  return item && item.key === key ? { kind: item.kind, text: item.text } : null;
 }
 
 /**

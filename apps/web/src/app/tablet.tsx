@@ -1,4 +1,4 @@
-import { PALETTE, TOKEN_COLOUR, type ChildSettings, type LessonPackage, type Preparation } from '@small-bridges/domain';
+import { PALETTE, TOKEN_COLOUR, type ChildSettings, type LessonPackage, type Preparation, type VoiceClip, type VoiceItem } from '@small-bridges/domain';
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { api, type Answer } from '../api/client';
 import { savedInterests } from '../content/bundled';
@@ -20,6 +20,8 @@ export interface Tablet {
   /** The child's saved place in the lesson, if there is one. */
   loadRun(): Promise<unknown>;
   saveRun(snapshot: unknown): void;
+  /** The sounds of the guardian's voice this lesson names, by the key of what each says. They are on this device. */
+  lessonSounds(): Promise<ReadonlyMap<string, Blob>>;
   /** The recording of the child and a grown-up reading this lesson together. It never leaves this device. */
   recording: {
     load(): Promise<Recording | null>;
@@ -55,6 +57,15 @@ export interface Family {
   keep(preparation: Preparation): void;
   /** Puts a prepared lesson on this device for the child. False when its picture is not approved. */
   openHere(lessonId: string): boolean;
+  /** The guardian's recorded voice (board G08): one clip for a letter, a syllable or a word. */
+  voice: {
+    /** The clips whose sound is on this device. */
+    clips: readonly VoiceClip[];
+    /** Keeps a recording in place of the one before it. False when it cannot be kept. */
+    record(item: VoiceItem, recording: Recording): Promise<boolean>;
+    forget(item: VoiceItem): Promise<void>;
+    sound(clip: VoiceClip): Promise<Blob | null>;
+  };
 }
 
 /**
@@ -146,7 +157,7 @@ export function TabletProvider({ children }: { children: ReactNode }) {
 
 function Sides({ store, children }: { store: DeviceStore; children: ReactNode }) {
   const known = useSyncExternalStore(store.subscribe, store.snapshot);
-  const { child, lesson, interest, preparations, membership } = known;
+  const { child, lesson, interest, preparations, membership, voice } = known;
   const [typed, type] = useState<string | null>(null);
 
   // The motion level lives on the document root, where the style sheet reads it.
@@ -161,13 +172,25 @@ function Sides({ store, children }: { store: DeviceStore; children: ReactNode })
       changeChild: store.changeChild,
       loadRun: store.loadRun,
       saveRun: store.saveRun,
+      lessonSounds: store.lessonSounds,
       recording: { load: store.loadRecording, keep: store.keepRecording, forget: store.forgetRecording },
     }),
     [store, child, lesson],
   );
   const family = useMemo<Family>(
-    () => ({ interest, interests: savedInterests, preparations, choose: store.choose, generate: store.generate, typed, type, keep: (preparation) => store.keep(preparation), openHere: store.openHere }),
-    [store, interest, preparations, typed],
+    () => ({
+      interest,
+      interests: savedInterests,
+      preparations,
+      choose: store.choose,
+      generate: store.generate,
+      typed,
+      type,
+      keep: (preparation) => store.keep(preparation),
+      openHere: store.openHere,
+      voice: { clips: voice, record: store.recordVoice, forget: store.forgetVoice, sound: store.voiceSound },
+    }),
+    [store, interest, preparations, typed, voice],
   );
   const account = useMemo<Account>(
     () => ({

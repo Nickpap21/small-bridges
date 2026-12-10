@@ -9,6 +9,7 @@ import styles from './pages.module.css';
 
 export const NAME_PATH = '/gonios/paidi/onoma';
 export const ORDER_PATH = '/gonios/paidi/seira';
+export const VOICE_PATH = '/gonios/paidi/foni';
 
 /** Board G07: how the app behaves for this child. A change is kept on the device and reaches the lesson at once. */
 export function ChildSettings() {
@@ -48,7 +49,7 @@ export function ChildSettings() {
         onChange={(motion) => changeChild({ motion })}
       />
       <ListRow label={t('settings.stageOrder')} to={ORDER_PATH} />
-      <ListRow label={t('settings.voice')} />
+      <ListRow label={t('settings.voice')} to={VOICE_PATH} />
       <ListRow label={t('settings.account')} value={account.email ?? t('settings.accountNone')} to={ACCOUNT_PATH} />
       <KeptRecording />
     </>

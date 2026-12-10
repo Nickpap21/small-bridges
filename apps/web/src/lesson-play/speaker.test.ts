@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SILENT_BEAT, deviceVoice, type SpeechEngine } from './speaker';
+import type { Utterance } from '@small-bridges/domain';
+import { SILENT_BEAT, deviceVoice, familyVoice, type ClipPlayer, type Speaker, type SpeechEngine } from './speaker';
 
 function engine(voices: { lang: string; name: string }[] = [{ lang: 'en-US', name: 'Samantha' }, { lang: 'el-GR', name: 'Melina' }]) {
   const log: string[] = [];
@@ -152,5 +153,152 @@ describe('the device voice', () => {
     const { fake, log } = engine();
     deviceVoice('normal', fake).say([{ kind: 'letter', text: 'π' }]);
     expect(log).toEqual(['stop']);
+  });
+});
+
+describe('the family’s voice', () => {
+  const letter = (text: string): Utterance => ({ kind: 'letter', text });
+  const syllable = (text: string): Utterance => ({ kind: 'syllable', text });
+  const word = (text: string): Utterance => ({ kind: 'word', text });
+  const sentence = (text: string): Utterance => ({ kind: 'sentence', text });
+  const sound = (name: string) => new Blob([name], { type: 'audio/webm' });
+
+  /** The device's own voice and the clip player, each noting what it was asked and ending when the test says so. */
+  function stage() {
+    const log: string[] = [];
+    let deviceDone: (() => void) | undefined;
+    let clipEnded: ((played: boolean) => void) | undefined;
+    const device: Speaker = {
+      say(utterances, done) {
+        log.push(`device: ${utterances.map(({ text }) => text).join(' + ')}`);
+        deviceDone = done;
+      },
+      add: (utterances) => void log.push(`device adds: ${utterances.map(({ text }) => text).join(' + ')}`),
+      stop: () => {
+        deviceDone = undefined;
+      },
+    };
+    const player: ClipPlayer = {
+      play(clip, volume, ended) {
+        void clip.text().then((name) => log.push(`…was ${name}`));
+        log.push(`clip at ${volume}`);
+        clipEnded = ended;
+      },
+      stop: () => {
+        clipEnded = undefined;
+      },
+    };
+    return {
+      log,
+      device,
+      player,
+      deviceEnds: () => {
+        const done = deviceDone;
+        deviceDone = undefined;
+        done?.();
+      },
+      clipEnds: (played = true) => {
+        const ended = clipEnded;
+        clipEnded = undefined;
+        ended?.(played);
+      },
+    };
+  }
+
+  it('plays the guardian’s clip where there is one, and lets the device say the rest, in order', () => {
+    const { log, device, player, clipEnds, deviceEnds } = stage();
+    const voice = familyVoice('normal', new Map([['syllable:πα', sound('pa')]]), device, player);
+    voice.say([syllable('πα'), syllable('πί'), word('παπί')]);
+    expect(log).toEqual(['clip at 1']);
+    clipEnds();
+    expect(log).toEqual(['clip at 1', 'device: πί + παπί']);
+    deviceEnds();
+    expect(log).toHaveLength(2);
+  });
+
+  it('finds a letter’s clip whether or not the letter carries its accent', () => {
+    const { log, device, player } = stage();
+    familyVoice('normal', new Map([['letter:ι', sound('i')]]), device, player).say([letter('ί')]);
+    expect(log).toEqual(['clip at 1']);
+  });
+
+  it('never plays a clip for a sentence', () => {
+    const { log, device, player } = stage();
+    familyVoice('normal', new Map([['word:παπί', sound('papi')]]), device, player).say([sentence('παπί')]);
+    expect(log).toEqual(['device: παπί']);
+  });
+
+  it('is quieter on «Χαμηλά»', () => {
+    const { log, device, player } = stage();
+    familyVoice('low', new Map([['word:παπί', sound('papi')]]), device, player).say([word('παπί')]);
+    expect(log).toEqual(['clip at 0.4']);
+  });
+
+  it('lets the device say what a clip could not: nothing is skipped and nothing else is heard', () => {
+    const { log, device, player, clipEnds, deviceEnds } = stage();
+    const done = vi.fn();
+    familyVoice('normal', new Map([['word:παπί', sound('papi')]]), device, player).say([word('παπί'), sentence('Μπράβο.')], done);
+    clipEnds(false);
+    expect(log).toEqual(['clip at 1', 'device: παπί']);
+    deviceEnds();
+    expect(log.at(-1)).toBe('device: Μπράβο.');
+    expect(done).not.toHaveBeenCalled();
+    deviceEnds();
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells when the last thing has been said to the end, once, whoever said it', () => {
+    const { device, player, clipEnds, deviceEnds } = stage();
+    const voice = familyVoice('normal', new Map([['syllable:πί', sound('pi')]]), device, player);
+    const done = vi.fn();
+    voice.say([syllable('πα'), syllable('πί')], done);
+    deviceEnds();
+    expect(done).not.toHaveBeenCalled();
+    clipEnds();
+    expect(done).toHaveBeenCalledTimes(1);
+    clipEnds();
+    deviceEnds();
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops what it was saying before it says something new, and reports no end for what was cut', () => {
+    const { log, device, player, clipEnds } = stage();
+    const voice = familyVoice('normal', new Map([['word:πίτα', sound('pita')], ['word:παπί', sound('papi')]]), device, player);
+    const first = vi.fn();
+    const second = vi.fn();
+    voice.say([word('πίτα'), sentence('ένα')], first);
+    voice.say([word('παπί')], second);
+    expect(log).toEqual(['clip at 1', 'clip at 1']);
+    clipEnds();
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(log).toHaveLength(2);
+
+    const third = vi.fn();
+    voice.say([word('παπί')], third);
+    voice.stop();
+    clipEnds();
+    expect(third).not.toHaveBeenCalled();
+  });
+
+  it('can also wait its turn: what is added is said after what is being said', () => {
+    const { log, device, player, clipEnds, deviceEnds } = stage();
+    const voice = familyVoice('normal', new Map([['word:παπί', sound('papi')]]), device, player);
+    voice.say([word('παπί')]);
+    voice.add([sentence('Έφτιαξες τη λέξη.')]);
+    expect(log).toEqual(['clip at 1']);
+    clipEnds();
+    expect(log.at(-1)).toBe('device: Έφτιαξες τη λέξη.');
+    deviceEnds();
+    // With nothing being said, what is added is said at once.
+    voice.add([word('παπί')]);
+    expect(log.at(-1)).toBe('clip at 1');
+  });
+
+  it('is the device’s voice and nothing more when the family recorded nothing, the sound is off, or clips cannot be played here', () => {
+    const { device, player } = stage();
+    expect(familyVoice('normal', new Map(), device, player)).toBe(device);
+    expect(familyVoice('off', new Map([['word:παπί', sound('papi')]]), device, player)).toBe(device);
+    expect(familyVoice('normal', new Map([['word:παπί', sound('papi')]]), device, null)).toBe(device);
   });
 });

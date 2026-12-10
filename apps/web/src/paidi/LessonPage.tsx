@@ -11,7 +11,7 @@ import { LessonPlayer } from './LessonPlayer';
  * child left it. It reads only what is stored on the device.
  */
 export function LessonPage() {
-  const { lesson, loadRun, saveRun } = useTablet();
+  const { lesson, loadRun, saveRun, lessonSounds } = useTablet();
   // A change of the child's mark or sound makes a new package but is still the same walk.
   const walk = runKey(lesson);
   const machine = useMemo(() => createLessonMachine(lesson), [lesson]);
@@ -29,6 +29,20 @@ export function LessonPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [walk]);
 
-  if (opened?.walk !== walk) return null;
-  return <LessonPlayer key={lesson.id} pkg={lesson} machine={machine} saved={opened.saved} onSave={saveRun} />;
+  // The guardian's clips this lesson names are read from the device before the lesson speaks.
+  const [voice, setVoice] = useState<{ lesson: string; sounds: ReadonlyMap<string, Blob> } | null>(null);
+  useEffect(() => {
+    let current = true;
+    void lessonSounds()
+      .catch(() => new Map<string, Blob>())
+      .then((sounds) => {
+        if (current) setVoice({ lesson: lesson.id, sounds });
+      });
+    return () => {
+      current = false;
+    };
+  }, [lesson.id, lessonSounds]);
+
+  if (opened?.walk !== walk || voice?.lesson !== lesson.id) return null;
+  return <LessonPlayer key={lesson.id} pkg={lesson} machine={machine} saved={opened.saved} sounds={voice.sounds} onSave={saveRun} />;
 }
