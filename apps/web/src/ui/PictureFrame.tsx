@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import styles from './PictureFrame.module.css';
+import { cx } from './cx';
 
 /** The paper frame the lesson picture sits in; the picture lies a little below the frame's surface. */
-export function PictureFrame({ children }: { children: ReactNode }) {
+export function PictureFrame({ children, size = 'small' }: { children: ReactNode; size?: 'small' | 'large' }) {
   return (
-    <div className={styles.frame}>
+    <div className={cx(styles.frame, size === 'large' && styles.large)}>
       <div className={styles.window}>{children}</div>
     </div>
   );

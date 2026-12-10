@@ -1,12 +1,12 @@
 import { MOTION_LEVELS, type BridgePosition } from '@small-bridges/domain';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { demoChild, demoLesson } from '../app/demo';
 import { useMotionLevel } from '../app/motion';
+import { tokenColour, useTablet } from '../app/tablet';
+import { bundledLesson } from '../content/bundled';
 import { LessonObjectSvg } from '../scene/LessonObjectSvg';
 import { SceneSvg } from '../scene/SceneSvg';
-import { papiWeatherPicture as picture } from '../scene/catalogue';
 import { Bridge } from '../ui/Bridge';
 import { Fit } from '../ui/Fit';
 import { PictureFrame } from '../ui/PictureFrame';
@@ -35,7 +35,15 @@ export function Gallery() {
   const { t } = useTranslation();
   const [motion, setMotion] = useMotionLevel();
   const [lit, setLit] = useState<Record<string, TileState>>({});
-  const lesson = demoLesson;
+  const { child } = useTablet();
+  const { lesson, object, objectName, draft } = bundledLesson;
+  // Trying a motion level here is only a preview; leaving the page puts the child's own level back.
+  useEffect(
+    () => () => {
+      document.documentElement.dataset.motion = child.motion;
+    },
+    [child.motion],
+  );
   const toggle = (text: string) => setLit((now) => ({ ...now, [text]: now[text] === 'lit' ? 'idle' : 'lit' }));
 
   const bridges: { caption: string; position: BridgePosition }[] = [
@@ -57,7 +65,7 @@ export function Gallery() {
         {bridges.map((bridge) => (
           <Specimen key={bridge.caption} caption={bridge.caption}>
             <Fit width={1068} height={152} into="width">
-              <Bridge order={demoChild.stageOrder} position={bridge.position} object={lesson.object} objectName={lesson.objectName} />
+              <Bridge order={child.stageOrder} position={bridge.position} object={object} objectName={objectName} />
             </Fit>
           </Specimen>
         ))}
@@ -68,18 +76,18 @@ export function Gallery() {
         <div className={styles.row}>
           <Specimen caption={t('gallery.pictureColour')}>
             <PictureFrame>
-              <SceneSvg scene={picture.scene} object={picture.object} label={picture.description} />
+              <SceneSvg scene={draft.scene} object={object} label={draft.description} />
             </PictureFrame>
           </Specimen>
           <Specimen caption={t('gallery.pictureOutline')}>
             <PictureFrame>
-              <SceneSvg scene={picture.scene} object={picture.object} mode="outline" label={picture.description} />
+              <SceneSvg scene={draft.scene} object={object} mode="outline" label={draft.description} />
             </PictureFrame>
           </Specimen>
           <Specimen caption={t('gallery.pictureObject')}>
             <div className={styles.objects}>
-              <LessonObjectSvg object={lesson.object} width={170} lift="high" />
-              <LessonObjectSvg object={lesson.object} width={170} mode="outline" />
+              <LessonObjectSvg object={object} width={170} lift="high" />
+              <LessonObjectSvg object={object} width={170} mode="outline" />
             </div>
           </Specimen>
         </div>
@@ -147,7 +155,7 @@ export function Gallery() {
           <PillButton tone="go" size="large" icon="arrow">
             {t('start.go')}
           </PillButton>
-          <TokenBadge shape={demoChild.token.shape} colour={demoChild.token.colour} name={demoChild.name.nominative} />
+          <TokenBadge shape={child.token} colour={tokenColour(child)} name={child.name.nominative} />
         </div>
       </section>
 

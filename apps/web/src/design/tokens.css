@@ -22,6 +22,7 @@
   --yellow: #f2bd3c;
   --yellow-edge-1: #d49f22;
   --yellow-edge-2: #e3b02e;
+  --yellow-halo: #ecc978;
   --terracotta: #c95f45;
   --terracotta-deep: #a84c36;
   --kraft: #d8b88a;
@@ -37,6 +38,9 @@
   --note: #fbf1d2;
   --note-edge: #e3d4a6;
   --clip: #6f7b88;
+  --rule-mid: #c9bfae;
+  --rule-base: #9fb3bd;
+  --letter-pending: #c4b8a2;
 
   /* shadows: paper has a thickness (the stacked edges) and a height above the desk */
   --shade: 60, 45, 25;

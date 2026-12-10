@@ -29,7 +29,7 @@ interface PillProps {
   children: ReactNode;
   /** `go` moves the lesson forward; `quiet` is everything else. */
   tone: 'go' | 'quiet';
-  size?: 'large' | 'medium';
+  size?: 'large' | 'step' | 'medium';
   icon?: IconName;
   onPress?: () => void;
 }

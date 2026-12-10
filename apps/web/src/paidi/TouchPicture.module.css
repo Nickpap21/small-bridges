@@ -1,0 +1,21 @@
+.picture {
+  position: relative;
+  cursor: pointer;
+}
+
+/* A dotted ring says "this can be touched". */
+.spot {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 4px dotted var(--white);
+  border-radius: 50%;
+  background: none;
+  /* Fingers go through the ring to the drawing; see TouchPicture. */
+  pointer-events: none;
+}
+
+/* The thing touched last keeps a whole ring, so the child can see which word is on the card. */
+.touched {
+  border: 6px solid var(--white);
+}

@@ -11,6 +11,8 @@ interface Props {
   object: LessonObject;
   /** The object with its article, as a sentence would start: «Το παπί». */
   objectName: string;
+  /** With a handler, a plank the child has crossed can be touched to walk back to it. */
+  onGoTo?: (stage: Stage) => void;
 }
 
 /**
@@ -18,7 +20,7 @@ interface Props {
  * lesson object stands where the child is, so "how far along am I" is always
  * answered by looking up.
  */
-export function Bridge({ order, position, object, objectName }: Props) {
+export function Bridge({ order, position, object, objectName, onGoTo }: Props) {
   const { t } = useTranslation();
   const view = bridgeView(order, position);
   const atStart = view.objectOn === 'start';
@@ -33,10 +35,9 @@ export function Bridge({ order, position, object, objectName }: Props) {
         <div className={cx(styles.bankBlock, styles.bankStart)} />
         <span className={styles.noLabel}>{atStart && here}</span>
       </li>
-      {view.planks.map((plank) => (
-        <li key={plank.stage} className={styles.item} aria-current={plank.state === 'current' ? 'step' : undefined} data-state={plank.state}>
-          {plank.state === 'current' && walker}
-          <div className={cx(styles.plank, styles[plank.state])}>
+      {view.planks.map((plank) => {
+        const drawing = (
+          <>
             <Icon name={plank.stage} size={plank.steps.length > 0 ? 26 : 28} />
             {plank.steps.length > 0 && (
               <span className={styles.steps} aria-hidden="true">
@@ -45,16 +46,34 @@ export function Bridge({ order, position, object, objectName }: Props) {
                 ))}
               </span>
             )}
-          </div>
-          <span className={styles.label}>
-            {t(`stages.${plank.stage}`)}
-            {plank.state === 'current' && here}
-            {position.at === plank.stage && position.step && (
-              <span className="visually-hidden">{t('bridge.step', { index: position.step.index, of: position.step.of })}</span>
+          </>
+        );
+        const back = onGoTo && plank.state === 'crossed' && position.at !== 'end';
+        return (
+          <li key={plank.stage} className={styles.item} aria-current={plank.state === 'current' ? 'step' : undefined} data-state={plank.state}>
+            {plank.state === 'current' && walker}
+            {back ? (
+              <button
+                type="button"
+                className={cx(styles.plank, styles.crossed, styles.back)}
+                aria-label={t('bridge.goBack', { stage: t(`stages.${plank.stage}`) })}
+                onClick={() => onGoTo(plank.stage)}
+              >
+                {drawing}
+              </button>
+            ) : (
+              <div className={cx(styles.plank, styles[plank.state])}>{drawing}</div>
             )}
-          </span>
-        </li>
-      ))}
+            <span className={styles.label}>
+              {t(`stages.${plank.stage}`)}
+              {plank.state === 'current' && here}
+              {position.at === plank.stage && position.step && position.step.index <= position.step.of && (
+                <span className="visually-hidden">{t('bridge.step', { index: position.step.index, of: position.step.of })}</span>
+              )}
+            </span>
+          </li>
+        );
+      })}
       <li className={cx(styles.bank, atEnd && styles.bankArrived)} aria-current={atEnd ? 'step' : undefined} aria-hidden={atEnd ? undefined : true}>
         {atEnd ? (
           walker

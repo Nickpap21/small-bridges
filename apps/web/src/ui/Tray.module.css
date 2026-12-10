@@ -2,7 +2,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 22px;
   padding: 24px 30px 28px;
   border-radius: 18px;
   background: var(--tray);
@@ -14,9 +13,22 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 190px;
-  height: 150px;
   border-radius: 14px;
   background: var(--slot);
   box-shadow: var(--shadow-slot);
+}
+
+.slot-syllable {
+  width: 190px;
+  height: 150px;
+}
+
+.slot-letter {
+  width: 104px;
+  height: 132px;
+}
+
+.slot-word {
+  width: 344px;
+  height: 138px;
 }
