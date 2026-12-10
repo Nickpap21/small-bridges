@@ -308,6 +308,8 @@ export const BOARDS = walkOf(PAPI).map((step) => step.board);
 /** Plays the lesson from wherever it is up to a board, the way a child would get there. */
 export async function walkTo(page: Page, name: string, onEach?: (board: string) => Promise<void>, lesson: WalkLesson = PAPI): Promise<void> {
   const walk = walkOf(lesson);
+  // The page may still be on its way to the lesson: wait until a board is there before asking which one.
+  await expect(page.locator('main[data-board]')).toBeVisible();
   const current = await page.getByRole('main').getAttribute('data-board');
   const from = walk.findIndex((step) => step.board === current);
   const to = walk.findIndex((step) => step.board === name);
