@@ -24,7 +24,7 @@ import type { Recording } from '../lesson-play/recorder';
  * lesson's own id.
  */
 interface SettingsRecord {
-  key: 'child' | 'current' | 'interest';
+  key: 'child' | 'current' | 'interest' | 'account' | 'link' | 'holds' | 'unsent';
   value: unknown;
 }
 
@@ -106,6 +106,63 @@ export async function readInterest(db: TabletDb): Promise<string | null> {
 
 export async function writeInterest(db: TabletDb, interest: string): Promise<void> {
   await db.settings.put({ key: 'interest', value: interest });
+}
+
+/**
+ * What this device is to a family's account, if anything: the address of the
+ * guardian who signed in here, the token of a tablet that was paired, and
+ * whether the guardian's last changes have not reached the account yet.
+ * A device with neither an address nor a token never talks to the server.
+ */
+export interface Membership {
+  account: string | null;
+  link: string | null;
+  /** The id of the last lesson a paired tablet received, so the same one is not taken twice. */
+  holds: string | null;
+  unsent: boolean;
+}
+
+export const NO_MEMBERSHIP: Membership = { account: null, link: null, holds: null, unsent: false };
+
+export async function readMembership(db: TabletDb): Promise<Membership> {
+  const [account, link, holds, unsent] = await Promise.all((['account', 'link', 'holds', 'unsent'] as const).map((key) => db.settings.get(key)));
+  const text = (value: unknown) => (typeof value === 'string' && value.length > 0 && value.length <= 320 ? value : null);
+  return { account: text(account?.value), link: text(link?.value), holds: text(holds?.value), unsent: unsent?.value === true };
+}
+
+export async function writeMembership(db: TabletDb, change: Partial<Membership>): Promise<void> {
+  await db.transaction('rw', db.settings, async () => {
+    for (const key of ['account', 'link', 'holds', 'unsent'] as const) {
+      const value = change[key];
+      if (value === undefined) continue;
+      if (value === null || value === false) await db.settings.delete(key);
+      else await db.settings.put({ key, value });
+    }
+  });
+}
+
+/** Drops every guardian's preparation the device holds, when the family's own take their place. */
+export async function replacePreparations(db: TabletDb, preparations: readonly Preparation[]): Promise<void> {
+  await db.transaction('rw', db.preparations, async () => {
+    await db.preparations.clear();
+    await db.preparations.bulkPut(preparations.map((preparation) => ({ lessonId: preparation.lessonId, preparation })));
+  });
+}
+
+/**
+ * Empties the child's side of this device: the lessons on it, the child's
+ * place in them, the recordings, the child's settings and the pairing. With
+ * `everything`, the guardian's side goes too and the device is as new.
+ */
+export async function emptyDevice(db: TabletDb, everything: boolean): Promise<void> {
+  await db.transaction('rw', [db.settings, db.packages, db.runs, db.recordings, db.preparations], async () => {
+    await Promise.all([db.packages.clear(), db.runs.clear(), db.recordings.clear()]);
+    if (everything) {
+      await Promise.all([db.settings.clear(), db.preparations.clear()]);
+    } else {
+      await db.settings.bulkDelete(['child', 'current', 'link', 'holds']);
+    }
+  });
 }
 
 /** Keeps the guardian's work on a lesson. There is one per lesson; a new one replaces the old. */
