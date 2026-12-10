@@ -18,6 +18,8 @@ const PAGES = [
   '/gonios/mathimata/papi/proepiskopisi',
   '/gonios/mathimata/papi/etoimo',
   '/gonios/paidi',
+  '/gonios/paidi/onoma',
+  '/gonios/paidi/seira',
 ];
 
 for (const path of PAGES) {
