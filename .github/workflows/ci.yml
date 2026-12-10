@@ -82,7 +82,23 @@ jobs:
           kept=$(curl --fail --silent --show-error "$api/family/export" -H "Cookie: $cookie")
           echo "$kept" | grep --quiet '"ending":"mnop"'
           if echo "$kept" | grep --quiet 'sk-ci-0123456789'; then echo 'the export holds the key'; exit 1; fi
-          # Deleting the family takes the account with it.
+          # A clip of the guardian's voice goes through nginx and the API into the object store, and comes back
+          # as it went in: by its fingerprint, and inside the export. «παπί» is in the address, percent-encoded.
+          printf '\032\105\337\243a sound for ci' > clip.webm
+          print=$(sha256sum clip.webm | cut -d' ' -f1)
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            kept=$(curl --silent -X PUT "$api/family/voice/word/%CF%80%CE%B1%CF%80%CE%AF" -H "Cookie: $cookie" -H 'content-type: audio/webm' --data-binary @clip.webm)
+            echo "$kept" | grep --quiet "\"clip\":\"$print\"" && break
+            echo "not kept yet: $kept"
+            sleep 2
+          done
+          echo "$kept" | grep "\"clip\":\"$print\""
+          curl --fail --silent --show-error "$api/family/voice/$print" -H "Cookie: $cookie" --output back.webm
+          cmp clip.webm back.webm
+          curl --fail --silent --show-error "$api/family/export" -H "Cookie: $cookie" | grep --quiet "\"sound\":\"$(base64 --wrap=0 clip.webm)\""
+          # Nobody else can fetch it.
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$api/family/voice/$print")" = 401
+          # Deleting the family takes the account with it, and the sound.
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' -X DELETE "$api/family" -H "Cookie: $cookie")" = 204
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$api/family" -H "Cookie: $cookie")" = 401
       - if: failure()
