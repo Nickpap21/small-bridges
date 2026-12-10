@@ -16,7 +16,7 @@
     "@small-bridges/domain": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.0",
-    "nodemailer": "^10.6.6",
+    "nodemailer": "^10.6.5",
     "pg": "^8.23.1"
   },
   "devDependencies": {
