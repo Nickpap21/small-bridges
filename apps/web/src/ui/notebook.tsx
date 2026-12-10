@@ -54,10 +54,10 @@ interface FlowProps {
   /** Where the arrow leads: the page before this one. */
   back: string;
   backLabel: string;
-  /** «2 / 3», as it is printed. */
-  step: string;
+  /** «2 / 3», as it is printed, when the page is one of several in a row. */
+  step?: string;
   /** The same for a screen reader: «Βήμα 2 από 3». */
-  stepLabel: string;
+  stepLabel?: string;
   children: ReactNode;
 }
 
@@ -70,10 +70,12 @@ export function FlowShell({ title, back, backLabel, step, stepLabel, children }:
           <Icon name="back" size={24} />
         </Link>
         <span className={styles.coverTitle}>{title}</span>
-        <span className={styles.coverStep}>
-          <span aria-hidden="true">{step}</span>
-          <span className="visually-hidden">{stepLabel}</span>
-        </span>
+        {step && (
+          <span className={styles.coverStep}>
+            <span aria-hidden="true">{step}</span>
+            <span className="visually-hidden">{stepLabel}</span>
+          </span>
+        )}
       </header>
       <main className={cx(styles.page, styles.flow)}>{children}</main>
     </div>
@@ -208,12 +210,24 @@ export function Facts({ rows }: { rows: readonly { label: string; value: string 
 }
 
 /** A row that opens something: a label, the current value, and a chevron. */
-export function ListRow({ label, value, onPress }: { label: string; value?: string; onPress?: () => void }) {
-  return (
-    <button type="button" className={styles.row} onClick={onPress}>
+export function ListRow({ label, value, to, onPress }: { label: string; value?: string; to?: string; onPress?: () => void }) {
+  const content = (
+    <>
       <span className={styles.rowLabel}>{label}</span>
       {value && <span className={styles.rowValue}>{value}</span>}
       <Icon name="chevron" size={20} />
+    </>
+  );
+  if (to) {
+    return (
+      <Link to={to} className={styles.row}>
+        {content}
+      </Link>
+    );
+  }
+  return (
+    <button type="button" className={styles.row} onClick={onPress}>
+      {content}
     </button>
   );
 }

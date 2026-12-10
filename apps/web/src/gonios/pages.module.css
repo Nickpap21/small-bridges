@@ -151,3 +151,75 @@
   line-height: 1.45;
   color: var(--ink-soft);
 }
+
+/* The order of the steps: one row a step, two buttons to move it. */
+.order {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orderRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  border-bottom: 2px dotted var(--paper-edge-3);
+}
+
+.orderNumber {
+  width: 22px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.orderLabel {
+  flex-grow: 1;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.orderFixed {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.orderMove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-chip);
+  cursor: pointer;
+}
+
+.orderMove:disabled {
+  background: none;
+  color: var(--paper-edge-3);
+  box-shadow: none;
+  cursor: default;
+}
+
+.up,
+.down {
+  display: flex;
+}
+
+.up {
+  transform: rotate(-90deg);
+}
+
+.down {
+  transform: rotate(90deg);
+}

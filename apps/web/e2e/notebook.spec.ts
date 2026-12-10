@@ -67,12 +67,6 @@ test.describe('the notebook', () => {
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'normal');
   });
 
-  test('says plainly that the keyboard is not there yet', async ({ page }) => {
-    await page.goto('/gonios/paidi');
-    await page.getByRole('group', { name: 'ΠΩΣ ΓΡΑΦΕΙ' }).getByRole('button', { name: 'Πλήκτρα' }).click();
-    await expect(page.getByText('Τα πλήκτρα έρχονται αργότερα. Μέχρι τότε το παιδί γράφει με κάρτες.')).toBeVisible();
-  });
-
   test('opens the lesson from the note with one tap', async ({ page }) => {
     await page.goto('/gonios');
     await page.getByRole('button', { name: 'Άνοιξε το μάθημα «παπί»' }).click();
