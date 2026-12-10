@@ -6,6 +6,9 @@ import { RECORDING_DAYS } from '../storage/tablet';
 import { ListRow, PhoneButton, SectionLabel, Segmented, TokenPicker } from '../ui/notebook';
 import styles from './pages.module.css';
 
+export const NAME_PATH = '/gonios/paidi/onoma';
+export const ORDER_PATH = '/gonios/paidi/seira';
+
 /** Board G07: how the app behaves for this child. A change is kept on the device and reaches the lesson at once. */
 export function ChildSettings() {
   const { t } = useTranslation();
@@ -13,7 +16,7 @@ export function ChildSettings() {
   return (
     <>
       <h1 className={styles.title}>{t('settings.title')}</h1>
-      <ListRow label={t('settings.name')} value={child.name.nominative} />
+      <ListRow label={t('settings.name')} value={child.name.nominative} to={NAME_PATH} />
       <SectionLabel id="settings-token">{t('settings.token')}</SectionLabel>
       <TokenPicker
         labelledBy="settings-token"
@@ -28,7 +31,6 @@ export function ChildSettings() {
         value={child.writingMode}
         onChange={(writingMode) => changeChild({ writingMode })}
       />
-      {child.writingMode === 'keyboard' && <p className={styles.hint}>{t('settings.keyboardSoon')}</p>}
       <SectionLabel id="settings-sound">{t('settings.sound')}</SectionLabel>
       <Segmented
         labelledBy="settings-sound"
@@ -43,7 +45,7 @@ export function ChildSettings() {
         value={child.motion}
         onChange={(motion) => changeChild({ motion })}
       />
-      <ListRow label={t('settings.stageOrder')} />
+      <ListRow label={t('settings.stageOrder')} to={ORDER_PATH} />
       <ListRow label={t('settings.voice')} />
       <KeptRecording />
     </>

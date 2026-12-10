@@ -347,7 +347,9 @@
   border: 0;
   border-bottom: 2px dotted var(--paper-edge-3);
   background: none;
+  color: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
 
