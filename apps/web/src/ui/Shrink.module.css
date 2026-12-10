@@ -1,0 +1,15 @@
+.room {
+  width: 100%;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.content {
+  width: max-content;
+  transform-origin: 0 0;
+}
+
+/* Only when there is room to spare; content that is too wide starts at the left edge and is scaled to fit. */
+.center {
+  margin: 0 auto;
+}

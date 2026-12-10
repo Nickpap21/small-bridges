@@ -29,13 +29,15 @@
 }
 
 .word {
-  width: 484px;
+  min-width: 484px;
   height: 104px;
+  padding: 0 28px;
 }
 
 .title {
-  width: 330px;
+  min-width: 330px;
   height: 150px;
+  padding: 0 30px;
 }
 
 .looseSyllable {
@@ -45,8 +47,9 @@
 }
 
 .looseWord {
-  width: 170px;
+  min-width: 170px;
   height: 124px;
+  padding: 0 20px;
   box-shadow: var(--shadow-card-loose);
 }
 
@@ -75,8 +78,9 @@
 
 /* The word the child has just put together: a little larger, with a warm edge. */
 .made {
-  width: 420px;
+  min-width: 420px;
   height: 150px;
+  padding: 0 34px;
   box-shadow:
     0 0 0 5px var(--yellow-halo),
     var(--shadow-card);
@@ -89,13 +93,19 @@
 }
 
 .beatWord {
-  width: 180px;
+  min-width: 180px;
   height: 76px;
+  padding: 0 18px;
 }
 
 .beat.lit,
 .beatWord.lit {
   box-shadow: var(--shadow-card-loose);
+}
+
+/* The room a fixed card leaves for its text. */
+.text {
+  width: calc(100% - 16px);
 }
 
 .pressable {

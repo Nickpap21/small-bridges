@@ -1,6 +1,7 @@
 import { findChoices, solveStepSolved, type SolveState, type SolveStep, type Stage } from '@small-bridges/domain';
 import { useTranslation } from 'react-i18next';
 import { LessonObjectSvg } from '../scene/LessonObjectSvg';
+import { Shrink } from '../ui/Shrink';
 import { Tile } from '../ui/Tile';
 import { Tray } from '../ui/Tray';
 import { RoundButton } from '../ui/buttons';
@@ -29,18 +30,20 @@ export function FindBoard({ frame, solve, onNext, onChoose, onSayWord }: StepPro
           <LessonObjectSvg object={object} width={150} lift="high" />
           <RoundButton tone="paper" icon="speaker" label={t('lesson.find.sayWord')} onPress={onSayWord} />
         </div>
-        <Tray gap={16}>
-          {findChoices(lesson).map((word, index) => (
-            <Tile
-              key={word}
-              kind="looseWord"
-              text={word}
-              tilt={WORD_TILTS[index % WORD_TILTS.length] ?? 0}
-              state={found && word === lesson.word ? 'lit' : sunk.includes(word) ? 'sunk' : 'idle'}
-              onPress={() => onChoose(word)}
-            />
-          ))}
-        </Tray>
+        <Shrink>
+          <Tray gap={16}>
+            {findChoices(lesson).map((word, index) => (
+              <Tile
+                key={word}
+                kind="looseWord"
+                text={word}
+                tilt={WORD_TILTS[index % WORD_TILTS.length] ?? 0}
+                state={found && word === lesson.word ? 'lit' : sunk.includes(word) ? 'sunk' : 'idle'}
+                onPress={() => onChoose(word)}
+              />
+            ))}
+          </Tray>
+        </Shrink>
         {found && <GoButton onPress={onNext} />}
       </Main>
     </Board>
@@ -69,10 +72,12 @@ export function MadeBoard({ frame, next, onNext }: { frame: Frame; next: Stage |
     <Board name="made" frame={frame}>
       <Side frame={frame} />
       <Main title={t('lesson.made.title')}>
-        <div className={styles.madeRow}>
-          <Tile kind="made" text={lesson.word} />
-          <LessonObjectSvg object={object} width={150} lift="high" />
-        </div>
+        <Shrink>
+          <div className={styles.madeRow}>
+            <Tile kind="made" text={lesson.word} />
+            <LessonObjectSvg object={object} width={150} lift="high" />
+          </div>
+        </Shrink>
         <GoButton to={next === 'end' ? undefined : next} onPress={onNext} />
       </Main>
     </Board>
