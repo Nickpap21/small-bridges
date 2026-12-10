@@ -12,6 +12,11 @@
   width: 668px;
 }
 
+/* Next to the open book, where the picture only reminds the child which lesson this is. */
+.thumb {
+  width: 180px;
+}
+
 .window {
   position: relative;
   overflow: hidden;

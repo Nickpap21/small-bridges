@@ -33,7 +33,7 @@ describe('progress through a lesson', () => {
     // This lesson has no lines to read together, and Δείχνω is finished when the child says so.
     expect(STAGES.filter((stage) => !stageFinished(stage, progress, lesson))).toEqual(['see', 'listen', 'solve', 'write', 'make', 'play']);
     const withLines = { ...lesson, readTogether: ['Πα πα πα', 'Πι πι πι'] };
-    expect(stageFinished('read', progress, withLines)).toBe(false);
+    expect(stageFinished('read', startProgress(withLines, 'trace'), withLines)).toBe(false);
     expect(stageFinished('play', { ...progress, play: { lifted: null, found: true } }, lesson)).toBe(true);
   });
 

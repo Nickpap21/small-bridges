@@ -20,7 +20,7 @@ import {
   songLines,
   trayPieces,
 } from './make';
-import { lineRead, pageHeard, readFinished, readLines, readStart, readStepDone } from './read';
+import { lineRead, pageHeard, readFinished, readLines, readStepDone, readTurn, startReading } from './read';
 
 function lessonFrom(change: Record<string, string> = {}): CurriculumLesson {
   const result = parseLessonRow(
@@ -203,6 +203,8 @@ describe('Φτιάχνω: when it is finished', () => {
 });
 
 describe('Διαβάζω', () => {
+  const start = startReading(lesson);
+
   it('gives the lines in turns, the grown-up first', () => {
     expect(readLines(lesson)).toEqual([
       { text: 'Πα πα πα', reader: 'helper' },
@@ -211,31 +213,33 @@ describe('Διαβάζω', () => {
   });
 
   it('moves to the next line only when the line whose turn it is has been read', () => {
-    expect(lineRead(readStart, 1, lesson)).toBe(readStart);
-    const one = lineRead(readStart, 0, lesson);
-    expect(one.turn).toBe(1);
-    expect(lineRead(one, 0, lesson)).toBe(one);
-    const two = lineRead(one, 1, lesson);
-    expect(two.turn).toBe(2);
-    expect(lineRead(two, 1, lesson)).toBe(two);
+    expect(readTurn(start)).toBe(0);
+    expect(lineRead(start, 1)).toBe(start);
+    const one = lineRead(start, 0);
+    expect(readTurn(one)).toBe(1);
+    expect(lineRead(one, 0)).toBe(one);
+    const two = lineRead(one, 1);
+    expect(readTurn(two)).toBeNull();
+    expect(lineRead(two, 1)).toBe(two);
+    expect(lineRead(two, 2)).toBe(two);
   });
 
   it('has two steps: first listen, then read together', () => {
-    expect(readStepDone('listen', readStart, lesson)).toBe(false);
-    const heard = pageHeard(readStart);
-    expect(readStepDone('listen', heard, lesson)).toBe(true);
+    expect(readStepDone('listen', start)).toBe(false);
+    const heard = pageHeard(start);
+    expect(readStepDone('listen', heard)).toBe(true);
     expect(pageHeard(heard)).toBe(heard);
-    expect(readFinished(heard, lesson)).toBe(false);
-    const read = lineRead(lineRead(heard, 0, lesson), 1, lesson);
-    expect(readStepDone('together', read, lesson)).toBe(true);
-    expect(readFinished(read, lesson)).toBe(true);
-    expect(readFinished({ heard: false, turn: 2 }, lesson)).toBe(false);
+    expect(readFinished(heard)).toBe(false);
+    const read = lineRead(lineRead(heard, 0), 1);
+    expect(readStepDone('together', read)).toBe(true);
+    expect(readFinished(read)).toBe(true);
+    expect(readFinished({ heard: false, lines: [true, true] })).toBe(false);
   });
 
   it('asks nothing of a lesson that has no lines to read', () => {
     const bare = lessonFrom({ read_together: '' });
     expect(readLines(bare)).toEqual([]);
-    expect(readFinished(readStart, bare)).toBe(true);
+    expect(readFinished(startReading(bare))).toBe(true);
   });
 });
 

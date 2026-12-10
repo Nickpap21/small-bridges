@@ -1,7 +1,21 @@
 import { PALETTE, TOKEN_COLOUR, sanitizeChildSettings, type ChildSettings, type LessonPackage } from '@small-bridges/domain';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { buildBundledPackage, bundledLesson, defaultChild } from '../content/bundled';
-import { TabletDb, keepStorage, readChild, readPackage, readRun, storePackage, writeChild, writeRun } from '../storage/tablet';
+import type { Recording } from '../lesson-play/recorder';
+import {
+  TabletDb,
+  forgetOldRecordings,
+  forgetRecording,
+  keepRecording,
+  keepStorage,
+  readChild,
+  readPackage,
+  readRecording,
+  readRun,
+  storePackage,
+  writeChild,
+  writeRun,
+} from '../storage/tablet';
 
 /**
  * What this device knows: the child it is set up for and the lesson that is
@@ -17,6 +31,12 @@ export interface Tablet {
   /** The child's saved place in the lesson, if there is one. */
   loadRun(): Promise<unknown>;
   saveRun(snapshot: unknown): void;
+  /** The recording of the child and a grown-up reading this lesson together. It never leaves this device. */
+  recording: {
+    load(): Promise<Recording | null>;
+    keep(recording: Recording): Promise<void>;
+    forget(): Promise<void>;
+  };
 }
 
 const TabletContext = createContext<Tablet | null>(null);
@@ -38,6 +58,8 @@ function quietly(work: Promise<unknown>): void {
 }
 
 async function open(db: TabletDb): Promise<{ child: ChildSettings; lesson: LessonPackage }> {
+  // Recordings of a child's voice are not kept longer than they are needed.
+  await forgetOldRecordings(db, Date.now()).catch((error: unknown) => console.error(error));
   const child = (await readChild(db)) ?? defaultChild;
   const built = buildBundledPackage(child);
   const stored = await readPackage(db, bundledLesson.lesson.id);
@@ -97,6 +119,11 @@ export function TabletProvider({ children }: { children: ReactNode }) {
       loadRun: () => (db ? readRun(db, lesson).catch(() => null) : Promise.resolve(null)),
       saveRun(snapshot) {
         if (db) quietly(writeRun(db, lesson, snapshot));
+      },
+      recording: {
+        load: () => (db ? readRecording(db, lesson.lesson.id).catch(() => null) : Promise.resolve(null)),
+        keep: (recording) => (db ? keepRecording(db, lesson.lesson.id, recording, Date.now()) : Promise.reject(new Error('no storage'))),
+        forget: () => (db ? forgetRecording(db, lesson.lesson.id) : Promise.resolve()),
       },
     };
   }, [state]);

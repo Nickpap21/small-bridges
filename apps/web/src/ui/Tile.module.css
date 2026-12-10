@@ -82,6 +82,22 @@
     var(--shadow-card);
 }
 
+/* The chant: one small card for each beat. */
+.beat {
+  width: 84px;
+  height: 76px;
+}
+
+.beatWord {
+  width: 180px;
+  height: 76px;
+}
+
+.beat.lit,
+.beatWord.lit {
+  box-shadow: var(--shadow-card-loose);
+}
+
 .pressable {
   cursor: pointer;
 }

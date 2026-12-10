@@ -16,12 +16,11 @@ const PULL = 6;
 const REACH = 20;
 
 function slotUnder(x: number, y: number, scale: number): number | null {
-  const reach = REACH * scale;
-  for (const slot of document.querySelectorAll<HTMLElement>('[data-slot]')) {
-    const box = slot.getBoundingClientRect();
-    if (x >= box.left - reach && x <= box.right + reach && y >= box.top - reach && y <= box.bottom + reach) return Number(slot.dataset.slot);
-  }
-  return null;
+  const slots = [...document.querySelectorAll<HTMLElement>('[data-slot]')].map((slot) => ({ index: Number(slot.dataset.slot), box: slot.getBoundingClientRect() }));
+  const within = (reach: number) =>
+    slots.find(({ box }) => x >= box.left - reach && x <= box.right + reach && y >= box.top - reach && y <= box.bottom + reach)?.index ?? null;
+  // The place the finger is on wins; only then a place it is merely close to (places can lie side by side).
+  return within(0) ?? within(REACH * scale);
 }
 
 /**

@@ -7,7 +7,7 @@ import { findStart, type FindState } from './find';
 import { playStart, type PlayState } from './hide';
 import { listenFinished, listenStart, type ListenState } from './listen';
 import { makeFinished, makeStart, type MakeState } from './make';
-import { readFinished, readStart, type ReadState } from './read';
+import { readFinished, startReading, type ReadState } from './read';
 import { seeFinished, seeStart, type SeeState } from './see';
 
 /** Λύνω has three small steps, always in this order. */
@@ -56,7 +56,7 @@ export function startProgress(lesson: CurriculumLesson, mode: WritingMode): Prog
     },
     write: startWriting(lesson, mode),
     make: makeStart(lesson),
-    read: readStart,
+    read: startReading(lesson),
     play: playStart,
   };
 }
@@ -84,7 +84,7 @@ export function stageFinished(stage: Stage, progress: Progress, lesson: Curricul
     case 'make':
       return makeFinished(progress.make);
     case 'read':
-      return readFinished(progress.read, lesson);
+      return readFinished(progress.read);
     case 'play':
       return progress.play.found;
     case 'show':

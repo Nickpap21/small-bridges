@@ -1,10 +1,12 @@
 import { contentHash, readLessonPackage, sanitizeChildSettings, type ChildSettings, type LessonPackage } from '@small-bridges/domain';
 import Dexie, { type Table } from 'dexie';
+import type { Recording } from '../lesson-play/recorder';
 
 /**
  * What this device keeps: the child's settings, the lessons that were sent
- * to it, and where the child is in each. Everything is read back through the
- * domain's validators; what does not pass is treated as absent.
+ * to it, where the child is in each, and the one recording of reading
+ * together per lesson. Everything is read back through the domain's
+ * validators; what does not pass is treated as absent.
  *
  * Nothing here leaves the device. There are no ids of people, only the
  * lesson's own id.
@@ -26,19 +28,29 @@ interface RunRecord {
   snapshot: unknown;
 }
 
+interface RecordingRecord {
+  lessonId: string;
+  sound: Blob;
+  type: string;
+  /** When it was made, in milliseconds since 1970. Only used to delete it in time. */
+  at: number;
+}
+
 export class TabletDb extends Dexie {
   settings!: Table<SettingsRecord, string>;
   packages!: Table<PackageRecord, string>;
   runs!: Table<RunRecord, string>;
+  recordings!: Table<RecordingRecord, string>;
 
   constructor(name = 'small-bridges') {
     super(name);
     this.version(1).stores({ settings: 'key', packages: 'lessonId', runs: 'lessonId' });
+    this.version(2).stores({ recordings: 'lessonId' });
   }
 }
 
 /** Bump when the shape of a saved run changes; older runs are then started afresh. */
-const RUN_SCHEMA = 1;
+const RUN_SCHEMA = 2;
 
 /**
  * What a saved place in a lesson depends on: the lesson itself, its picture,
@@ -76,6 +88,31 @@ export async function writeRun(db: TabletDb, pkg: LessonPackage, snapshot: unkno
 export async function readRun(db: TabletDb, pkg: LessonPackage): Promise<unknown> {
   const record = await db.runs.get(pkg.lesson.id);
   return record && record.key === runKey(pkg) ? record.snapshot : null;
+}
+
+/** A recording of a child's voice is kept this long and no longer (ADR 0007). */
+export const RECORDING_DAYS = 30;
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Keeps the recording of this lesson. There is one per lesson; a new one replaces the old. */
+export async function keepRecording(db: TabletDb, lessonId: string, recording: Recording, now: number): Promise<void> {
+  await db.recordings.put({ lessonId, sound: recording.sound, type: recording.type, at: now });
+}
+
+export async function readRecording(db: TabletDb, lessonId: string): Promise<Recording | null> {
+  const record = await db.recordings.get(lessonId);
+  if (!record || !(record.sound instanceof Blob) || !record.type.startsWith('audio/')) return null;
+  return { sound: record.sound, type: record.type };
+}
+
+export async function forgetRecording(db: TabletDb, lessonId: string): Promise<void> {
+  await db.recordings.delete(lessonId);
+}
+
+/** Deletes recordings that have been kept long enough. Run every time the app opens. */
+export async function forgetOldRecordings(db: TabletDb, now: number): Promise<void> {
+  const limit = now - RECORDING_DAYS * DAY;
+  await db.recordings.filter((record) => typeof record.at !== 'number' || record.at < limit || record.at > now + DAY).delete();
 }
 
 /**

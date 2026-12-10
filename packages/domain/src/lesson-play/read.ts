@@ -22,27 +22,34 @@ export function readLines(lesson: CurriculumLesson): ReadLine[] {
 export interface ReadState {
   /** The app has read the lines aloud, to the end, at least once. */
   heard: boolean;
-  /** Whose line it is, counted from 0. Equal to the number of lines when all have been read. */
-  turn: number;
+  /** Which lines have been read in turns, in order. */
+  lines: boolean[];
 }
 
-export const readStart: ReadState = { heard: false, turn: 0 };
+export function startReading(lesson: CurriculumLesson): ReadState {
+  return { heard: false, lines: lesson.readTogether.map(() => false) };
+}
+
+/** The line whose turn it is, counted from 0; null when every line has been read. */
+export function readTurn(state: ReadState): number | null {
+  const turn = state.lines.indexOf(false);
+  return turn === -1 ? null : turn;
+}
 
 export function pageHeard(state: ReadState): ReadState {
   return state.heard ? state : { ...state, heard: true };
 }
 
 /** A line is read when the readers say so, by touching it. Only the line whose turn it is can be. */
-export function lineRead(state: ReadState, line: number, lesson: CurriculumLesson): ReadState {
-  return line === state.turn && line < lesson.readTogether.length ? { ...state, turn: line + 1 } : state;
+export function lineRead(state: ReadState, line: number): ReadState {
+  return line === readTurn(state) ? { ...state, lines: state.lines.map((read, index) => read || index === line) } : state;
 }
 
-export function readStepDone(step: ReadStep, state: ReadState, lesson: CurriculumLesson): boolean {
-  const lines = lesson.readTogether.length;
+export function readStepDone(step: ReadStep, state: ReadState): boolean {
   // A lesson without lines has nothing to hear and nothing to take turns with.
-  return step === 'listen' ? state.heard || lines === 0 : state.turn >= lines;
+  return step === 'listen' ? state.heard || state.lines.length === 0 : readTurn(state) === null;
 }
 
-export function readFinished(state: ReadState, lesson: CurriculumLesson): boolean {
-  return READ_STEPS.every((step) => readStepDone(step, state, lesson));
+export function readFinished(state: ReadState): boolean {
+  return READ_STEPS.every((step) => readStepDone(step, state));
 }

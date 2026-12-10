@@ -1,0 +1,18 @@
+/*
+ * A thing in the picture that the child has lifted to look behind it. It
+ * moves once, because it was touched, and settles back when touched again.
+ */
+.thing {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--motion) var(--motion-ease);
+}
+
+.lifted {
+  transform: translate(-48px, 20px) rotate(-8deg);
+}
+
+/* A region of the colouring page. */
+.region {
+  cursor: pointer;
+}

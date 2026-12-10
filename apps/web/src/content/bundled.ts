@@ -87,6 +87,6 @@ export const demoNote = demo.note;
 /** What "send to the tablet" will produce once there is a parent to send it: the lesson, sealed for one child. */
 export function buildBundledPackage(child: ChildSettings): LessonPackage {
   const { row, object, draft, approval } = bundledLesson;
-  const built = buildLessonPackage({ row, object, draft, approval, child });
+  const built = buildLessonPackage({ row, book: bundledLesson.bookTitle, object, draft, approval, child });
   return built.ok ? built.package : fail('lesson package', built.reason);
 }
