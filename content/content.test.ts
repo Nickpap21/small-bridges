@@ -1,7 +1,15 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseDraft, parseLessonRow, sanitizeChildSettings, sanitizeLessonObject, type CurriculumLesson, type LessonObject } from '@small-bridges/domain';
+import {
+  parseDraft,
+  parseLessonRow,
+  sanitizeChildSettings,
+  sanitizeInterest,
+  sanitizeLessonObject,
+  type CurriculumLesson,
+  type LessonObject,
+} from '@small-bridges/domain';
 
 const here = import.meta.dirname;
 const json = (...path: string[]) => JSON.parse(readFileSync(join(here, ...path), 'utf8')) as unknown;
@@ -12,6 +20,8 @@ const read = (folder: string) =>
 
 const objects = new Map<string, LessonObject>();
 const lessons = new Map<string, CurriculumLesson>();
+/** «papi · το δελτίο καιρού»: which lesson has a picture about what. */
+const pictures = new Set<string>();
 
 describe('lesson objects', () => {
   for (const { name, data } of read('objects')) {
@@ -64,14 +74,32 @@ describe('drafts', () => {
       expect(lessonId).toBe(data.lesson);
       expect(data).toMatchObject(written);
       expect(String(data.reviewed)).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+
+      const key = `${lessonId} · ${result.draft.interest}`;
+      expect(result.draft.interest, 'a picture says what it is about').not.toBe('');
+      expect(pictures.has(key), 'one picture per lesson and interest').toBe(false);
+      pictures.add(key);
     });
   }
 });
 
-describe('the demo child', () => {
-  it('has settings the app accepts unchanged, and a note about a lesson that exists', () => {
-    const demo = json('demo.json') as { child: unknown; note: { lesson: string } };
+describe('the demo family', () => {
+  const demo = json('demo.json') as { child: unknown; interests: unknown[]; note: { lesson: string; interest: string } };
+
+  it('has a child with settings the app accepts unchanged, and a note about a lesson that exists', () => {
     expect(sanitizeChildSettings(demo.child)).toEqual(demo.child);
     expect(lessons.has(demo.note.lesson)).toBe(true);
+  });
+
+  it('has saved interests, written the way the app keeps them, and the note names one of them', () => {
+    expect(demo.interests.length).toBeGreaterThan(0);
+    expect(demo.interests.map(sanitizeInterest)).toEqual(demo.interests);
+    expect(new Set(demo.interests).size).toBe(demo.interests.length);
+    expect(demo.interests).toContain(demo.note.interest);
+  });
+
+  it('has a checked picture for every lesson and every saved interest, so choosing one never leads nowhere', () => {
+    const missing = [...lessons.keys()].flatMap((lesson) => demo.interests.map((interest) => `${lesson} · ${String(interest)}`)).filter((key) => !pictures.has(key));
+    expect(missing).toEqual([]);
   });
 });

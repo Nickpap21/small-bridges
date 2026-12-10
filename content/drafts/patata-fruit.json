@@ -1,0 +1,56 @@
+{
+  "lesson": "patata",
+  "interest": "τα φρούτα στον πάγκο",
+  "reviewed": "2026-12-10T08:00:00Z",
+  "word": "πατάτα",
+  "object": "potato",
+  "sentence": "Η πατάτα είναι στον πάγκο.",
+  "caption": { "tag": "ΛΑΪΚΗ", "text": "Σήμερα στον πάγκο: μήλα, λεμόνια και μια πατάτα!" },
+  "description": "Ένας πάγκος με μήλα και λεμόνια. Η πατάτα είναι πάνω στον πάγκο.",
+  "scene": {
+    "background": "mist",
+    "objects": [
+      {
+        "word": null,
+        "shapes": [
+          { "t": "rect", "x": 84, "y": 100, "w": 12, "h": 250, "rx": 4, "fill": "ink" },
+          { "t": "rect", "x": 640, "y": 100, "w": 12, "h": 250, "rx": 4, "fill": "ink" }
+        ]
+      },
+      {
+        "word": "τέντα",
+        "shapes": [
+          { "t": "rect", "x": 48, "y": 36, "w": 640, "h": 76, "rx": 12, "fill": "terracotta" },
+          { "t": "rect", "x": 144, "y": 36, "w": 64, "h": 76, "rx": 0, "fill": "paper" },
+          { "t": "rect", "x": 336, "y": 36, "w": 64, "h": 76, "rx": 0, "fill": "paper" },
+          { "t": "rect", "x": 528, "y": 36, "w": 64, "h": 76, "rx": 0, "fill": "paper" }
+        ]
+      },
+      {
+        "word": "πάγκος",
+        "shapes": [
+          { "t": "rect", "x": 36, "y": 336, "w": 664, "h": 152, "rx": 10, "fill": "kraft" },
+          { "t": "rect", "x": 36, "y": 336, "w": 664, "h": 22, "rx": 10, "fill": "yellowDeep" }
+        ]
+      },
+      {
+        "word": "μήλο",
+        "shapes": [
+          { "t": "circle", "cx": 118, "cy": 306, "r": 32, "fill": "terracotta" },
+          { "t": "circle", "cx": 184, "cy": 306, "r": 32, "fill": "terracotta" },
+          { "t": "circle", "cx": 151, "cy": 254, "r": 32, "fill": "terracotta" },
+          { "t": "path", "d": "M151 222v-16M118 274v-14M184 274v-14", "fill": null, "stroke": "green", "sw": 6 }
+        ]
+      },
+      {
+        "word": "λεμόνι",
+        "shapes": [
+          { "t": "ellipse", "cx": 566, "cy": 312, "rx": 36, "ry": 26, "fill": "yellow" },
+          { "t": "ellipse", "cx": 636, "cy": 312, "rx": 36, "ry": 26, "fill": "yellow" },
+          { "t": "ellipse", "cx": 601, "cy": 268, "rx": 36, "ry": 26, "fill": "yellow" }
+        ]
+      }
+    ],
+    "lessonObject": { "x": 262, "y": 197.6, "w": 210 }
+  }
+}

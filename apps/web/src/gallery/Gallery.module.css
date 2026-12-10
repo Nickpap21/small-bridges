@@ -106,3 +106,13 @@
   width: 484px;
   max-width: 100%;
 }
+
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.pair > * {
+  width: 300px;
+}

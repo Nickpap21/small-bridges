@@ -1,0 +1,18 @@
+{
+  "id": "potato",
+  "viewBox": [-6, 6, 136, 100],
+  "description": "a brown potato lying on its side",
+  "shapes": [
+    {
+      "t": "path",
+      "d": "M10 60C4 38 24 20 50 24C68 27 78 35 96 30C116 25 130 44 120 66C111 86 86 92 60 90C36 88 16 82 10 60Z",
+      "fill": "kraft",
+      "stroke": null,
+      "sw": 0
+    },
+    { "t": "circle", "cx": 36, "cy": 44, "r": 3.6, "fill": "yellowDeep" },
+    { "t": "circle", "cx": 64, "cy": 72, "r": 3.2, "fill": "yellowDeep" },
+    { "t": "circle", "cx": 104, "cy": 50, "r": 3.6, "fill": "yellowDeep" },
+    { "t": "path", "d": "M60 42L68 45M90 70L98 68M30 68L36 72", "fill": null, "stroke": "yellowDeep", "sw": 4 }
+  ]
+}

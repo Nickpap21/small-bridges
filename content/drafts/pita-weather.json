@@ -1,0 +1,41 @@
+{
+  "lesson": "pita",
+  "interest": "το δελτίο καιρού",
+  "reviewed": "2026-12-10T08:00:00Z",
+  "word": "πίτα",
+  "object": "pie",
+  "sentence": "Η πίτα είναι στον ήλιο.",
+  "caption": { "tag": "ΚΑΙΡΟΣ", "text": "Σήμερα έχει ήλιο. Η πίτα πάει εκδρομή!" },
+  "description": "Ένας λόφος με ήλιο και ένα σύννεφο. Η πίτα είναι πάνω σε ένα κόκκινο στρωσίδι.",
+  "scene": {
+    "background": "sky",
+    "objects": [
+      {
+        "word": "ήλιος",
+        "shapes": [
+          { "t": "circle", "cx": 120, "cy": 104, "r": 54, "fill": "yellow" },
+          {
+            "t": "path",
+            "d": "M120 22v-18M120 204v-18M38 104h-18M220 104h-18M62 46l-13-13M191 175l-13-13M62 162l-13 13M191 33l-13 13",
+            "fill": null,
+            "stroke": "yellow",
+            "sw": 10
+          }
+        ]
+      },
+      {
+        "word": "σύννεφο",
+        "shapes": [{ "t": "path", "d": "M520 172H688a40 40 0 0 0 8-78a60 60 0 0 0-112-20a48 48 0 0 0-64 98z", "fill": "paper", "stroke": null, "sw": 0 }]
+      },
+      { "word": null, "shapes": [{ "t": "ellipse", "cx": 368, "cy": 520, "rx": 520, "ry": 150, "fill": "sage" }] },
+      {
+        "word": null,
+        "shapes": [
+          { "t": "path", "d": "M214 398L522 398L566 462L170 462Z", "fill": "terracotta", "stroke": null, "sw": 0 },
+          { "t": "path", "d": "M290 398L268 462M368 398L368 462M446 398L468 462", "fill": null, "stroke": "paper", "sw": 10 }
+        ]
+      }
+    ],
+    "lessonObject": { "x": 258, "y": 290.2, "w": 220 }
+  }
+}

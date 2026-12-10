@@ -1,10 +1,10 @@
-import { MOTION_LEVELS, type BridgePosition } from '@small-bridges/domain';
+import { MOTION_LEVELS, hidingPlace, interestName, type BridgePosition } from '@small-bridges/domain';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useMotionLevel } from '../app/motion';
 import { tokenColour, useTablet } from '../app/tablet';
-import { bundledLesson } from '../content/bundled';
+import { bundledLesson, lessons, picturesOf } from '../content/bundled';
 import { LessonObjectSvg } from '../scene/LessonObjectSvg';
 import { SceneSvg } from '../scene/SceneSvg';
 import { Bridge } from '../ui/Bridge';
@@ -91,6 +91,31 @@ export function Gallery() {
             </div>
           </Specimen>
         </div>
+      </section>
+
+      <section className={styles.section} data-section="pictures">
+        <h2 className={styles.heading}>{t('gallery.pictures')}</h2>
+        <p className={styles.hint}>{t('gallery.picturesHint')}</p>
+        {lessons.map((entry) => (
+          <div key={entry.lesson.id} className={styles.row} data-lesson={entry.lesson.id}>
+            {picturesOf(entry.lesson.id).map(({ draft: picture }) => {
+              const hiding = hidingPlace(picture.scene, entry.object);
+              const about = `${entry.lesson.word} · ${interestName(picture.interest)}`;
+              return (
+                <Specimen key={picture.interest} caption={`${about}: ${picture.sentence}`}>
+                  <div className={styles.pair}>
+                    <PictureFrame>
+                      <SceneSvg scene={picture.scene} object={entry.object} label={picture.description} />
+                    </PictureFrame>
+                    <PictureFrame>
+                      <SceneSvg scene={picture.scene} object={entry.object} placement={hiding.placement} behind={hiding.behind} label={t('gallery.pictureHiding', { about })} />
+                    </PictureFrame>
+                  </div>
+                </Specimen>
+              );
+            })}
+          </div>
+        ))}
       </section>
 
       <section className={styles.section} data-section="letters">

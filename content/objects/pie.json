@@ -1,0 +1,11 @@
+{
+  "id": "pie",
+  "viewBox": [-6, 6, 136, 100],
+  "description": "a round golden pie with one slice cut out",
+  "shapes": [
+    { "t": "ellipse", "cx": 62, "cy": 64, "rx": 60, "ry": 34, "fill": "kraft" },
+    { "t": "ellipse", "cx": 62, "cy": 56, "rx": 52, "ry": 27, "fill": "yellow" },
+    { "t": "path", "d": "M62 56L108 43.4L112 63.4Z", "fill": "terracotta", "stroke": null, "sw": 0 },
+    { "t": "path", "d": "M34 48L44 58M54 40L54 52M26 64L38 66", "fill": null, "stroke": "yellowDeep", "sw": 5 }
+  ]
+}

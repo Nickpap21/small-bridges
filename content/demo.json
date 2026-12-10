@@ -12,6 +12,7 @@
     "sound": "normal",
     "motion": "calm"
   },
+  "interests": ["το δελτίο καιρού", "τα τρένα", "τα φρούτα στον πάγκο"],
   "note": {
     "lesson": "papi",
     "date": "2026-12-08",

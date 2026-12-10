@@ -1,0 +1,39 @@
+{
+  "lesson": "patata",
+  "interest": "το δελτίο καιρού",
+  "reviewed": "2026-12-10T08:00:00Z",
+  "word": "πατάτα",
+  "object": "potato",
+  "sentence": "Η πατάτα βλέπει το ουράνιο τόξο.",
+  "caption": { "tag": "ΚΑΙΡΟΣ", "text": "Μετά τη βροχή: ουράνιο τόξο και μια πατάτα!" },
+  "description": "Ουράνιο τόξο πάνω από δύο λόφους και μια λιμνούλα. Η πατάτα είναι μπροστά στη λιμνούλα.",
+  "scene": {
+    "background": "sky",
+    "objects": [
+      {
+        "word": "ουράνιο τόξο",
+        "shapes": [
+          { "t": "path", "d": "M68 400a300 300 0 0 1 600 0", "fill": null, "stroke": "terracotta", "sw": 22 },
+          { "t": "path", "d": "M92 400a276 276 0 0 1 552 0", "fill": null, "stroke": "yellow", "sw": 22 },
+          { "t": "path", "d": "M116 400a252 252 0 0 1 504 0", "fill": null, "stroke": "sage", "sw": 22 },
+          { "t": "path", "d": "M140 400a228 228 0 0 1 456 0", "fill": null, "stroke": "blue", "sw": 22 }
+        ]
+      },
+      {
+        "word": "σύννεφο",
+        "shapes": [{ "t": "path", "d": "M30 192H198a40 40 0 0 0 8-78a60 60 0 0 0-112-20a48 48 0 0 0-64 98z", "fill": "paper", "stroke": null, "sw": 0 }]
+      },
+      { "word": null, "shapes": [{ "t": "circle", "cx": 120, "cy": 538, "r": 262, "fill": "sage" }] },
+      { "word": null, "shapes": [{ "t": "circle", "cx": 640, "cy": 538, "r": 224, "fill": "green" }] },
+      {
+        "word": null,
+        "shapes": [
+          { "t": "ellipse", "cx": 372, "cy": 438, "rx": 190, "ry": 40, "fill": "blue" },
+          { "t": "rect", "x": 300, "y": 430, "w": 70, "h": 9, "rx": 4.5, "fill": "mist" },
+          { "t": "rect", "x": 410, "y": 448, "w": 52, "h": 9, "rx": 4.5, "fill": "mist" }
+        ]
+      }
+    ],
+    "lessonObject": { "x": 268, "y": 278.9, "w": 200 }
+  }
+}

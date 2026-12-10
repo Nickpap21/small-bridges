@@ -1,0 +1,52 @@
+{
+  "lesson": "pita",
+  "interest": "τα τρένα",
+  "reviewed": "2026-12-10T08:00:00Z",
+  "word": "πίτα",
+  "object": "pie",
+  "sentence": "Το τρένο φέρνει μια πίτα.",
+  "caption": { "tag": "ΣΤΑΘΜΟΣ", "text": "Το τρένο φτάνει. Φέρνει μια πίτα!" },
+  "description": "Ένα κόκκινο τρένο με ένα βαγόνι. Η πίτα είναι πάνω στο βαγόνι.",
+  "scene": {
+    "background": "sky",
+    "objects": [
+      { "word": null, "shapes": [{ "t": "rect", "x": -50, "y": 384, "w": 836, "h": 154, "rx": 0, "fill": "sage" }] },
+      { "word": "ήλιος", "shapes": [{ "t": "circle", "cx": 640, "cy": 92, "r": 48, "fill": "yellow" }] },
+      {
+        "word": null,
+        "shapes": [
+          { "t": "circle", "cx": 318, "cy": 214, "r": 20, "fill": "paper" },
+          { "t": "circle", "cx": 352, "cy": 176, "r": 26, "fill": "paper" },
+          { "t": "circle", "cx": 396, "cy": 140, "r": 32, "fill": "paper" }
+        ]
+      },
+      {
+        "word": "τρένο",
+        "shapes": [
+          { "t": "rect", "x": 40, "y": 236, "w": 150, "h": 136, "rx": 14, "fill": "terracotta" },
+          { "t": "rect", "x": 170, "y": 286, "w": 160, "h": 86, "rx": 14, "fill": "terracotta" },
+          { "t": "rect", "x": 284, "y": 244, "w": 30, "h": 52, "rx": 6, "fill": "ink" },
+          { "t": "rect", "x": 66, "y": 260, "w": 60, "h": 48, "rx": 8, "fill": "mist" },
+          { "t": "circle", "cx": 96, "cy": 380, "r": 28, "fill": "ink" },
+          { "t": "circle", "cx": 190, "cy": 380, "r": 28, "fill": "ink" },
+          { "t": "circle", "cx": 284, "cy": 380, "r": 28, "fill": "ink" },
+          { "t": "circle", "cx": 96, "cy": 380, "r": 10, "fill": "kraft" },
+          { "t": "circle", "cx": 190, "cy": 380, "r": 10, "fill": "kraft" },
+          { "t": "circle", "cx": 284, "cy": 380, "r": 10, "fill": "kraft" }
+        ]
+      },
+      {
+        "word": "βαγόνι",
+        "shapes": [
+          { "t": "rect", "x": 330, "y": 352, "w": 46, "h": 10, "rx": 5, "fill": "ink" },
+          { "t": "rect", "x": 372, "y": 316, "w": 250, "h": 56, "rx": 10, "fill": "blue" },
+          { "t": "circle", "cx": 430, "cy": 384, "r": 24, "fill": "ink" },
+          { "t": "circle", "cx": 564, "cy": 384, "r": 24, "fill": "ink" },
+          { "t": "circle", "cx": 430, "cy": 384, "r": 9, "fill": "kraft" },
+          { "t": "circle", "cx": 564, "cy": 384, "r": 9, "fill": "kraft" }
+        ]
+      }
+    ],
+    "lessonObject": { "x": 402, "y": 196.3, "w": 190 }
+  }
+}
