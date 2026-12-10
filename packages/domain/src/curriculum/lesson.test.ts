@@ -7,6 +7,7 @@ const papi: LessonRow = {
   order: '1',
   word: 'παπί',
   article: 'το',
+  genitive: 'του παπιού',
   syllables: 'πα-πί',
   goal: 'Διαβάζω «πα» και «πί». Τα ενώνω και γράφω «παπί».',
   new_letters: 'π α ι',
@@ -36,6 +37,7 @@ describe('a row of the curriculum table', () => {
       order: 1,
       word: 'παπί',
       article: 'το',
+      genitive: 'του παπιού',
       syllables: ['πα', 'πί'],
       letters: [
         ['π', 'α'],
@@ -57,6 +59,15 @@ describe('a row of the curriculum table', () => {
     expect(one.ok && one.lesson.pages).toEqual({ from: 12, to: 12 });
     const none = parseLessonRow({ ...papi, pages: '' }, options);
     expect(none.ok && none.lesson.pages).toBeNull();
+  });
+
+  it('takes the genitive with its article, or none at all', () => {
+    const none = parseLessonRow({ ...papi, genitive: '' }, options);
+    expect(none.ok && none.lesson.genitive).toBeNull();
+    const pie = parseLessonRow({ ...papi, genitive: 'της πίτας' }, options);
+    expect(pie.ok && pie.lesson.genitive).toBe('της πίτας');
+    expect(problems({ genitive: 'παπιού' })).toEqual(['genitive: not-greek']);
+    expect(problems({ genitive: 'του <b>' })).toEqual(['genitive: not-greek']);
   });
 
   it('is refused when the syllables do not spell the word', () => {

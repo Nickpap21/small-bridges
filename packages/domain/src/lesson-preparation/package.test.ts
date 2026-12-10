@@ -12,6 +12,7 @@ const row: LessonRow = {
   order: '1',
   word: 'παπί',
   article: 'το',
+  genitive: 'του παπιού',
   syllables: 'πα-πί',
   goal: 'Διαβάζω «πα» και «πί». Τα ενώνω και γράφω «παπί».',
   new_letters: 'π α ι',
@@ -48,7 +49,7 @@ const rawDraft = {
 };
 
 const child: ChildSettings = {
-  name: { nominative: 'Γιάννης', vocative: 'Γιάννη', genitive: 'Γιάννη' },
+  name: { article: 'ο', nominative: 'Γιάννης', vocative: 'Γιάννη', genitive: 'Γιάννη' },
   token: 'triangle',
   writingMode: 'trace',
   stageOrder: ['see', 'listen', 'solve', 'write', 'make', 'read', 'play', 'show'],

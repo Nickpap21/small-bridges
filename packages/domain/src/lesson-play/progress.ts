@@ -4,7 +4,10 @@ import type { Stage } from '../curriculum/stages';
 import type { WritingMode } from '../family/child';
 import { arrangementSolved, createArrangement, type Arrangement } from './arrange';
 import { findStart, type FindState } from './find';
+import { playStart, type PlayState } from './hide';
 import { listenFinished, listenStart, type ListenState } from './listen';
+import { makeFinished, makeStart, type MakeState } from './make';
+import { readFinished, readStart, type ReadState } from './read';
 import { seeFinished, seeStart, type SeeState } from './see';
 
 /** Λύνω has three small steps, always in this order. */
@@ -29,6 +32,9 @@ export interface Progress {
   listen: ListenState;
   solve: SolveState;
   write: WriteState;
+  make: MakeState;
+  read: ReadState;
+  play: PlayState;
 }
 
 export function startWriting(lesson: CurriculumLesson, mode: WritingMode): WriteState {
@@ -49,6 +55,9 @@ export function startProgress(lesson: CurriculumLesson, mode: WritingMode): Prog
       letters: createArrangement('letter', lesson.letters.flat(), lesson.extraLetters.slice(0, 1), `${lesson.id}:letters`),
     },
     write: startWriting(lesson, mode),
+    make: makeStart(lesson),
+    read: readStart,
+    play: playStart,
   };
 }
 
@@ -61,9 +70,6 @@ export function writeFinished(write: WriteState): boolean {
   return write.mode === 'trace' ? write.written.every(Boolean) : arrangementSolved(write.cards);
 }
 
-/** The stages that have exercises so far. The others arrive in the next milestone and have nothing to finish yet. */
-export const STAGES_WITH_EXERCISES: readonly Stage[] = ['see', 'listen', 'solve', 'write'];
-
 /** Whether the child may walk on to the next plank. */
 export function stageFinished(stage: Stage, progress: Progress, lesson: CurriculumLesson): boolean {
   switch (stage) {
@@ -75,7 +81,14 @@ export function stageFinished(stage: Stage, progress: Progress, lesson: Curricul
       return SOLVE_STEPS.every((step) => solveStepSolved(step, progress.solve));
     case 'write':
       return writeFinished(progress.write);
-    default:
+    case 'make':
+      return makeFinished(progress.make);
+    case 'read':
+      return readFinished(progress.read, lesson);
+    case 'play':
+      return progress.play.found;
+    case 'show':
+      // Showing the picture to someone happens away from the tablet; the child says when it is done.
       return true;
   }
 }

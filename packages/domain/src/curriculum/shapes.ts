@@ -99,3 +99,23 @@ export function sanitizeShapes(raw: unknown, canvas: Bounds): Shape[] {
   }
   return shapes;
 }
+
+/** Shapes thinner than this cannot be coloured in by a finger: an eye, a ripple, the stick of an umbrella. */
+const THIN = 12;
+
+/**
+ * Whether a shape has an inside that can be coloured. Drawn lines and very
+ * small or thin shapes do not; on a colouring page they stay solid ink.
+ */
+export function hasInside(shape: Shape): boolean {
+  switch (shape.t) {
+    case 'rect':
+      return Math.min(shape.w, shape.h) >= THIN;
+    case 'circle':
+      return shape.r * 2 >= THIN;
+    case 'ellipse':
+      return Math.min(shape.rx, shape.ry) * 2 >= THIN;
+    case 'path':
+      return shape.fill !== null;
+  }
+}

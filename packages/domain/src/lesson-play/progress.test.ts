@@ -28,9 +28,13 @@ if (!parsed.ok) throw new Error('test lesson is invalid');
 const lesson = parsed.lesson;
 
 describe('progress through a lesson', () => {
-  it('starts with nothing finished in the stages that have exercises', () => {
+  it('starts with nothing finished, except what asks nothing of the child', () => {
     const progress = startProgress(lesson, 'trace');
-    expect(STAGES.filter((stage) => !stageFinished(stage, progress, lesson))).toEqual(['see', 'listen', 'solve', 'write']);
+    // This lesson has no lines to read together, and Δείχνω is finished when the child says so.
+    expect(STAGES.filter((stage) => !stageFinished(stage, progress, lesson))).toEqual(['see', 'listen', 'solve', 'write', 'make', 'play']);
+    const withLines = { ...lesson, readTogether: ['Πα πα πα', 'Πι πι πι'] };
+    expect(stageFinished('read', progress, withLines)).toBe(false);
+    expect(stageFinished('play', { ...progress, play: { lifted: null, found: true } }, lesson)).toBe(true);
   });
 
   it('gives Λύνω one distractor syllable, and one distractor letter; writing with cards gets both', () => {
