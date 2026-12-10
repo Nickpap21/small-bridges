@@ -18,3 +18,4 @@ Format: **Status** (Proposed · Accepted · Superseded by NNNN), **Context**, **
 | [0010](0010-milestone-0-corrections.md) | What building Milestone 0 corrected in 0002 and 0004, and four small decisions | Accepted |
 | [0011](0011-milestone-1a-moving-through-a-lesson.md) | How the child moves through a lesson: child-paced steps, walking back, speech, touch, what the device keeps (adjusts 0003 and 0006) | Accepted |
 | [0012](0012-milestone-1b-making-reading-playing-showing.md) | Making, reading in turns with a recording that stays on the tablet, hide-and-seek, showing: how each starts, ends and stays calm | Accepted |
+| [0013](0013-milestone-2a-three-lessons-and-preparing-one.md) | Three lessons as data; a preparation is a picture plus the guardian's approval; the guardian's and the child's side meet only at "open on this device"; longer words keep the layout | Accepted |

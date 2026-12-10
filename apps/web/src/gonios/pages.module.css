@@ -45,10 +45,12 @@
 }
 
 .link {
+  display: inline-block;
   margin: -12px -8px;
   padding: 12px 8px;
   border: 0;
   background: none;
+  color: var(--ink);
   font-size: 15px;
   font-weight: 800;
   text-decoration: underline;
@@ -67,10 +69,80 @@
   background: radial-gradient(520px 520px at 30% 0%, var(--desk-light) 0%, var(--desk) 80%);
 }
 
-.soon {
-  font-size: 16px;
-  line-height: 1.45;
+.unit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kicker {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
   color: var(--ink-soft);
+}
+
+.unitTitle {
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+.lessons {
+  display: flex;
+  flex-direction: column;
+  margin: -6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lessonLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 56px;
+  padding: 6px 2px;
+  border-bottom: 2px dotted var(--paper-edge-3);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.lessonName {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+
+.lessonWord {
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.lessonSyllables {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.lessonEnd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  color: var(--ink-soft);
+}
+
+.badge {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 800;
 }
 
 .hint {

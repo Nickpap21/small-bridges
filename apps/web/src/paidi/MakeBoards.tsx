@@ -21,6 +21,7 @@ import { ColouringSvg } from '../scene/ColouringSvg';
 import { SceneSvg } from '../scene/SceneSvg';
 import { Icon, type IconName } from '../ui/Icon';
 import { PictureFrame } from '../ui/PictureFrame';
+import { Shrink } from '../ui/Shrink';
 import { Tile } from '../ui/Tile';
 import { PillButton, RoundButton } from '../ui/buttons';
 import { cx } from '../ui/cx';
@@ -276,16 +277,18 @@ export function SongBoard({ frame, next, onOther, onNext, onSung }: SongProps) {
     <Board name="song" frame={quietFrame}>
       <Side frame={quietFrame} />
       <Main title={lesson.genitive ? t('lesson.song.title', { of: lesson.genitive }) : t('lesson.song.titleBare')}>
-        <div className={styles.song} role="group" aria-label={t('lesson.song.words')}>
-          {lines.map((line, row) => (
-            <div key={row} className={styles.songLine}>
-              {line.map((beat) => {
-                const beatIndex = index++;
-                return <Tile key={beatIndex} kind={beat.kind === 'word' ? 'beatWord' : 'beat'} text={beat.text} state={lit === beatIndex ? 'lit' : 'idle'} />;
-              })}
-            </div>
-          ))}
-        </div>
+        <Shrink>
+          <div className={styles.song} role="group" aria-label={t('lesson.song.words')}>
+            {lines.map((line, row) => (
+              <div key={row} className={styles.songLine}>
+                {line.map((beat) => {
+                  const beatIndex = index++;
+                  return <Tile key={beatIndex} kind={beat.kind === 'word' ? 'beatWord' : 'beat'} text={beat.text} state={lit === beatIndex ? 'lit' : 'idle'} />;
+                })}
+              </div>
+            ))}
+          </div>
+        </Shrink>
         <div className={styles.songControls}>
           {playing ? (
             <RoundButton tone="play" icon="pause" label={t('lesson.song.pause')} onPress={pause} />

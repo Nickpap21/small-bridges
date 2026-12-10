@@ -1,6 +1,6 @@
 # Plan
 
-Status: **Milestone 0 merged; Milestones 1a and 1b built**, each waiting for review. The open questions at the end were answered with "the defaults are fine" on 2026-12-09, so each one now stands as its stated default.
+Status: **Milestone 0 merged; Milestones 1a, 1b and 2a built**, each waiting for review. The open questions at the end were answered with "the defaults are fine" on 2026-12-09, so each one now stands as its stated default.
 
 ## Where things stand
 
@@ -74,7 +74,7 @@ Test layers: Vitest for the domain and the lesson machine (written first), contr
 
 Each milestone is one branch and one pull request, ends in a preview you can open, and is done only when its tests pass in CI. I ask before merging. After each one you get the link and a short note: what works, what is stubbed, what I verified, what I could not.
 
-The suggested list is kept, with three changes: Milestone 1 is split in two because it holds 17 of the 19 child screens; sound and motion levels are built into the base components from the start (Milestone 6 audits them instead of adding them); two more lessons arrive in Milestone 2 as data only, to prove a lesson is data.
+The suggested list is kept, with three changes: Milestone 1 is split in two because it holds 17 of the 19 child screens; sound and motion levels are built into the base components from the start (Milestone 6 audits them instead of adding them); two more lessons arrive in Milestone 2 as data only, to prove a lesson is data. Milestone 2 was later split in two as well (ADR 0013).
 
 ### 0 · Foundations
 **You can open:** a component gallery in direction Γ at tablet and phone size, and the bridge start screen (Αρχή) with static data.
@@ -103,13 +103,19 @@ The suggested list is kept, with three changes: Milestone 1 is split in two beca
 - End-to-end offline test of the full lesson.
 - **Built.** What had to be decided along the way is in ADR 0012. The chant uses the device voice until recorded clips exist (Milestone 4). The grown-up in «Διαβάζουμε μαζί» is «Η μαμά» until the family has accounts (Milestone 2). The photographed book page is not built; it comes with the parent's side, behind its flag. Nothing is written into the parent's notebook after the lesson yet (Milestone 5).
 
-### 2 · Family
-**You can open:** on a phone, sign in, set up the child (G07), see the lesson list (G02), prepare a lesson with a saved interest, and send it to a paired tablet (G06); on the tablet, receive and play it offline.
+### 2a · Three lessons, and preparing one
+**You can open:** on a phone, the lesson list (G02); choose what the child loves (G03), see the picture and its words, change the words, approve (G04), and open the lesson on the same device (G06). On the tablet, «πίτα» and «πατάτα» from Αρχή to Τέλος.
+
+- Lessons πίτα and πατάτα added as data, with two more catalogue objects and hand-written pictures for the three saved interests.
+- Domain test-first: a preparation (picture plus approval), the guardian's own words, interests.
+- **Built.** Milestone 2 was split in two so that the part that needs no server can be reviewed on its own; what had to be decided is in ADR 0013. Typing an interest and «Άλλη εκδοχή» wait for the generator (Milestone 3). The book-page step (G05) waits for Milestone 6. The other words and the lines of the two new lessons, and their book pages, need a teacher.
+
+### 2b · Family
+**You can open:** on a phone, sign in, set up the child (G07), and send a prepared lesson to a paired tablet (G06); on the tablet, receive and play it offline.
 
 - Accounts for guardians; child profile and settings (name forms, token, writing mode including keyboard, stage order, sound, motion).
-- Pairing phone and tablet; sending a package; "Άνοιξέ το σε αυτή τη συσκευή".
-- PostgreSQL schema with Drizzle and migrations.
-- Lessons πίτα and πατάτα added as data, with two more catalogue objects and hand-authored scenes for the saved interests.
+- Pairing phone and tablet; sending a package.
+- PostgreSQL schema with Drizzle and migrations. The guardian's work moves from the device to the server.
 
 ### 3 · Interest and AI
 **You can open:** type an interest (G03), get a generated picture and sentence, preview, edit, ask for another version, approve (G04), send.

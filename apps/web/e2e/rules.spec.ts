@@ -7,7 +7,18 @@ import { expectAccessible, expectFingerSized, expectFitsWidth, expectStillAndPla
  * the lesson are all at `/paidi`; they are checked one by one in
  * lesson.spec.ts with the same checks.
  */
-const PAGES = ['/', '/gallery', '/paidi', '/gonios', '/gonios/mathimata', '/gonios/paidi'];
+const PAGES = [
+  '/',
+  '/gallery',
+  '/paidi',
+  '/gonios',
+  '/gonios/mathimata',
+  '/gonios/mathimata/pita/endiaferon',
+  // The class lesson comes with a picture the team checked, so these two pages open on a new device.
+  '/gonios/mathimata/papi/proepiskopisi',
+  '/gonios/mathimata/papi/etoimo',
+  '/gonios/paidi',
+];
 
 for (const path of PAGES) {
   test.describe(`page ${path}`, () => {

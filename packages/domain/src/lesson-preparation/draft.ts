@@ -1,5 +1,6 @@
 import type { LessonObject } from '../curriculum/lesson-object';
 import { isRecord } from '../curriculum/shapes';
+import { INTEREST_LENGTH, sanitizeInterest } from '../family/interest';
 import { contentHash } from './hash';
 import { sanitizeScene, type Scene } from './scene';
 
@@ -23,7 +24,7 @@ export interface Draft {
   scene: Scene;
 }
 
-export const DRAFT_LIMITS = { sentence: 80, caption: 80, tag: 16, description: 200, interest: 60 } as const;
+export const DRAFT_LIMITS = { sentence: 80, caption: 80, tag: 16, description: 200, interest: INTEREST_LENGTH } as const;
 
 export type DraftProblem = 'not-an-object' | 'wrong-lesson' | 'sentence' | 'caption' | 'description' | 'scene';
 export type DraftResult = { ok: true; draft: Draft } | { ok: false; problem: DraftProblem };
@@ -48,13 +49,28 @@ function containsWord(text: string, word: string): boolean {
   return text.split(/[^Ͱ-Ͽἀ-῿]+/).includes(word);
 }
 
+export type SentenceProblem = 'empty' | 'too-long' | 'not-plain' | 'word-missing';
+
+/**
+ * What is wrong with a sentence for this lesson, or null. `parseDraft` only
+ * says "sentence"; this is for the guardian who is typing one and needs to
+ * know what to change.
+ */
+export function sentenceProblem(raw: unknown, word: string): SentenceProblem | null {
+  const text = typeof raw === 'string' ? raw.normalize('NFC').trim() : '';
+  if (text === '') return 'empty';
+  if (text.length > DRAFT_LIMITS.sentence) return 'too-long';
+  if (!PLAIN_GREEK.test(text)) return 'not-plain';
+  return containsWord(text, word) ? null : 'word-missing';
+}
+
 export function parseDraft(raw: unknown, check: DraftCheck): DraftResult {
   if (!isRecord(raw)) return { ok: false, problem: 'not-an-object' };
   const named = (key: string, expected: string) => raw[key] === undefined || raw[key] === expected;
   if (raw.lesson !== check.lessonId || !named('word', check.word) || !named('object', check.object.id)) return { ok: false, problem: 'wrong-lesson' };
 
   const sentence = plainText(raw.sentence, DRAFT_LIMITS.sentence);
-  if (!sentence || !containsWord(sentence, check.word)) return { ok: false, problem: 'sentence' };
+  if (!sentence || sentenceProblem(sentence, check.word)) return { ok: false, problem: 'sentence' };
 
   const tag = isRecord(raw.caption) ? plainText(raw.caption.tag, DRAFT_LIMITS.tag) : null;
   const text = isRecord(raw.caption) ? plainText(raw.caption.text, DRAFT_LIMITS.caption) : null;
@@ -66,7 +82,7 @@ export function parseDraft(raw: unknown, check: DraftCheck): DraftResult {
   const scene = sanitizeScene(raw.scene, { targetWord: check.word, objectAspect: check.object.aspect });
   if (!scene.ok) return { ok: false, problem: 'scene' };
 
-  const interest = typeof raw.interest === 'string' ? raw.interest.normalize('NFC').replace(/[^\p{L}\p{N} ,.'’-]/gu, '').trim().slice(0, DRAFT_LIMITS.interest) : '';
+  const interest = sanitizeInterest(raw.interest) ?? '';
 
   return { ok: true, draft: { lessonId: check.lessonId, interest, sentence, caption: { tag, text }, description, scene: scene.scene } };
 }
@@ -80,6 +96,14 @@ export interface Approval {
   by: 'guardian' | 'editor';
   /** When, as an ISO date-time. The caller supplies it; the domain has no clock. */
   at: string;
+}
+
+/** An approval read from storage or from a client: one only if every part of it is there. */
+export function readApproval(raw: unknown): Approval | null {
+  if (!isRecord(raw)) return null;
+  const { draftHash, by, at } = raw;
+  if (typeof draftHash !== 'string' || (by !== 'guardian' && by !== 'editor') || typeof at !== 'string') return null;
+  return { draftHash, by, at };
 }
 
 export function approveDraft(draft: Draft, by: Approval['by'], at: string): Approval {

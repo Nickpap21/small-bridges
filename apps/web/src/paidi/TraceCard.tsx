@@ -5,10 +5,12 @@ import styles from './TraceCard.module.css';
 
 /** The writing card of board P04a, in CSS pixels of the design. */
 const CARD = { width: 602, height: 240, midline: 96, baseline: 177, inset: 24 };
-/** Letter units to pixels: the small letters stand exactly between the two ruled lines. */
-const SCALE = (CARD.baseline - CARD.midline) / LETTER_METRICS.xHeight;
+/** Letter units to pixels at the size of the design: the small letters stand exactly between the two ruled lines. */
+const FULL_SCALE = (CARD.baseline - CARD.midline) / LETTER_METRICS.xHeight;
 /** How far from a letter's pen line a finger may be and still be on it. A fingertip is wide and a six-year-old's line wavers. */
 const TOLERANCE = 24;
+/** A longer word is written smaller, but never so small that a finger cannot follow it. */
+const SMALLEST = 0.5;
 /** One guide point every this many pixels along each stroke. */
 const GUIDE_STEP = 6;
 /** While the finger is down, look again after this many new points. */
@@ -38,7 +40,11 @@ export function TraceCard({ word, written, onTraced }: Props) {
   const [lines, setLines] = useState<Point[][]>([]);
 
   const layout = layoutWord(word);
-  const left = layout ? (CARD.width - layout.width * SCALE) / 2 : 0;
+  // The word is as large as the design when it fits between the card's edges, and smaller when it is longer.
+  const size = layout ? Math.max(SMALLEST, Math.min(1, (CARD.width - CARD.inset * 2) / (layout.width * FULL_SCALE))) : 1;
+  const scale = FULL_SCALE * size;
+  const midline = CARD.baseline - LETTER_METRICS.xHeight * scale;
+  const left = layout ? (CARD.width - layout.width * scale) / 2 : 0;
 
   // The pen line of each letter, as points on the card, measured from the drawn strokes.
   useLayoutEffect(() => {
@@ -47,16 +53,17 @@ export function TraceCard({ word, written, onTraced }: Props) {
       const x = Number(group.dataset.x);
       return [...group.querySelectorAll('path')].flatMap((path) => {
         const length = path.getTotalLength();
-        const steps = Math.max(1, Math.round((length * SCALE) / GUIDE_STEP));
+        const steps = Math.max(1, Math.round((length * scale) / GUIDE_STEP));
         return Array.from({ length: steps + 1 }, (_, i) => {
           const point = path.getPointAtLength((length * i) / steps);
-          return { x: left + (x + point.x) * SCALE, y: CARD.baseline + point.y * SCALE };
+          return { x: left + (x + point.x) * scale, y: CARD.baseline + point.y * scale };
         });
       });
     });
-  }, [word, left]);
+  }, [word, left, scale]);
 
-  const look = () => onTraced(tracedLetters(guides.current, ink.current, TOLERANCE));
+  // A fingertip is as wide as ever, so the room around the line shrinks less than the letters do.
+  const look = () => onTraced(tracedLetters(guides.current, ink.current, TOLERANCE * Math.sqrt(size)));
 
   const pointOf = (event: PointerEvent<SVGSVGElement>): Point => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -109,10 +116,10 @@ export function TraceCard({ word, written, onTraced }: Props) {
         onPointerUp={up}
         onPointerCancel={up}
       >
-        <line className={styles.midline} x1={CARD.inset} x2={CARD.width - CARD.inset} y1={CARD.midline} y2={CARD.midline} />
+        <line className={styles.midline} x1={CARD.inset} x2={CARD.width - CARD.inset} y1={midline} y2={midline} />
         <line className={styles.baseline} x1={CARD.inset} x2={CARD.width - CARD.inset} y1={CARD.baseline} y2={CARD.baseline} />
         <g
-          transform={`translate(${left} ${CARD.baseline}) scale(${SCALE})`}
+          transform={`translate(${left} ${CARD.baseline}) scale(${scale})`}
           fill="none"
           strokeWidth={LETTER_METRICS.strokeWidth}
           strokeLinecap="round"

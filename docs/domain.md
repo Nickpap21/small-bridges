@@ -33,13 +33,14 @@ Glossary and module boundaries for Μικρές Γέφυρες. Code is English;
 
 | Term (code) | Greek | Meaning |
 | --- | --- | --- |
-| Interest | τι αγαπά | Something the child loves, picked from saved ones or typed by the guardian in their own words. Changes the picture and the story only. |
+| Interest | τι αγαπά | Something the child loves, picked from saved ones or typed by the guardian in their own words («τα τρένα»). Changes the picture and the story only. Free text from a person: cleaned to plain words on one line before it is kept, shown, or put near a model. |
 | Scene | εικόνα | The picture, described as data: a background colour, a list of objects made of validated shapes, and where the lesson object sits. Drawn by the app in paper-craft style. |
 | Scene object | — | A group of shapes in the scene. May carry a Greek word; then it is **tappable** and the app says and shows that word. |
 | Sentence | η πρόταση | One short sentence under the picture. Must contain the target word exactly. |
 | Caption | — | The line the child presents in the last stage ("Σήμερα στη λίμνη: βροχή και ένα παπί!") with a short tag (ΚΑΙΡΟΣ). |
 | Draft | — | Scene + sentence + caption proposed for a lesson and an interest, by AI or by hand. Untrusted until validated; invisible to the child until approved. |
 | Approval | το εγκρίνω | A guardian's explicit decision on one exact draft. Any edit clears it. |
+| Preparation | — | A lesson being made ready for one child: the draft that was proposed and, once given, the guardian's approval. What the guardian's pages work on. The guardian may reword the sentence and the caption; the picture, the tag and the lesson's word are not theirs to change. |
 | Lesson package | — | The immutable, self-contained bundle sent to the tablet: lesson, approved draft, child settings snapshot, voice clips, book-page choice. Everything a run needs offline. |
 
 ### Playing a lesson

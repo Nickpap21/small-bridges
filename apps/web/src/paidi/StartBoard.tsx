@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { LessonObjectSvg } from '../scene/LessonObjectSvg';
 import { ClosedPicture, PictureFrame } from '../ui/PictureFrame';
+import { Shrink } from '../ui/Shrink';
 import { Tile } from '../ui/Tile';
 import { TokenMark } from '../ui/TokenMark';
 import { PillButton } from '../ui/buttons';
@@ -23,10 +24,12 @@ export function StartBoard({ frame, onStart }: { frame: Frame; onStart: () => vo
       </div>
       <div className={styles.right}>
         <h1 className={styles.greeting}>{t('start.hello', { name: child.name.vocative })}</h1>
-        <div className={styles.lessonWord}>
-          <LessonObjectSvg object={object} width={170} lift="high" />
-          <Tile kind="title" text={lesson.word} />
-        </div>
+        <Shrink>
+          <div className={styles.lessonWord}>
+            <LessonObjectSvg object={object} width={170} lift="high" />
+            <Tile kind="title" text={lesson.word} />
+          </div>
+        </Shrink>
         <PillButton tone="go" size="large" icon="arrow" onPress={onStart}>
           {t('start.go')}
         </PillButton>

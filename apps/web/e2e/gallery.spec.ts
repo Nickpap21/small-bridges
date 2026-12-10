@@ -19,9 +19,36 @@ test.describe('the materials', () => {
 
   test('draw the lesson object identically wherever it appears', async ({ page }) => {
     const drawings = await lessonObjectDrawings(page);
-    // Three bridges, the picture, its outline, the object alone and its outline.
-    expect(drawings).toHaveLength(7);
+    // Three bridges, the picture, its outline, the object alone and its outline; then its three pictures, each also with the object hidden.
+    expect(drawings).toHaveLength(7 + 6);
     expect(new Set(drawings).size).toBe(1);
+  });
+
+  test('show every picture the team wrote, each next to the same picture with its object hidden where it can be found', async ({ page }) => {
+    const pictures = page.locator('[data-section="pictures"]');
+    for (const [lesson, object] of [
+      ['papi', 'duck'],
+      ['pita', 'pie'],
+      ['patata', 'potato'],
+    ] as const) {
+      const row = pictures.locator(`[data-lesson="${lesson}"]`);
+      // One for each interest the family has saved: the weather report, trains, the fruit stall.
+      await expect(row.locator('figure')).toHaveCount(3);
+      const drawings = (await lessonObjectDrawings(page, object)).length;
+      expect(drawings).toBeGreaterThanOrEqual(6);
+      expect(new Set(await lessonObjectDrawings(page, object)).size).toBe(1);
+      // Hidden, the object is still inside the picture, with more than half of it showing above what it is behind.
+      const hidden = row.getByRole('img', { name: /με το αντικείμενο κρυμμένο$/ });
+      await expect(hidden).toHaveCount(3);
+      for (const picture of await hidden.all()) {
+        const inside = await picture.evaluate((svg) => {
+          const box = svg.getBoundingClientRect();
+          const thing = svg.querySelector('[data-lesson-object]')?.getBoundingClientRect();
+          return thing !== undefined && thing.left >= box.left - 1 && thing.right <= box.right + 1 && thing.top >= box.top - 1 && thing.bottom <= box.bottom + 1;
+        });
+        expect(inside).toBe(true);
+      }
+    }
   });
 
   test('show the bridge at the start, in the middle of a stage, and at the end', async ({ page }) => {

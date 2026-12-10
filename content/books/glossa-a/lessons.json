@@ -15,5 +15,39 @@
     "read_together": "Πα πα πα / Πι πι πι",
     "pages": "10-11",
     "object": "duck"
+  },
+  {
+    "id": "pita",
+    "unit": "1",
+    "order": "2",
+    "word": "πίτα",
+    "article": "η",
+    "genitive": "της πίτας",
+    "syllables": "πί-τα",
+    "goal": "Διαβάζω «πί» και «τα». Τα ενώνω και γράφω «πίτα».",
+    "new_letters": "τ",
+    "other_words": "παπί, τάπα",
+    "extra_syllable": "πα",
+    "extra_letters": "ν ο",
+    "read_together": "Πι πι πι / Τα τα τα",
+    "pages": "",
+    "object": "pie"
+  },
+  {
+    "id": "patata",
+    "unit": "1",
+    "order": "3",
+    "word": "πατάτα",
+    "article": "η",
+    "genitive": "της πατάτας",
+    "syllables": "πα-τά-τα",
+    "goal": "Διαβάζω «πα», «τά» και «τα». Τα ενώνω και γράφω «πατάτα».",
+    "new_letters": "",
+    "other_words": "ντομάτα, πίτα",
+    "extra_syllable": "πι",
+    "extra_letters": "ι ν",
+    "read_together": "Πα πα πα / Τα τα τα",
+    "pages": "",
+    "object": "potato"
   }
 ]

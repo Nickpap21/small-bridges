@@ -86,6 +86,49 @@ export async function kept(page: Page): Promise<KeptPlace | null> {
   );
 }
 
+/**
+ * One thing the device has kept, read straight from its storage: `store` is
+ * the table and `key` the row. Null when it is not there. The screen changes
+ * first and the device writes a moment later, so a test that is about to
+ * reload the page polls this first.
+ */
+export async function stored(page: Page, store: 'settings' | 'packages' | 'preparations' | 'runs', key: string): Promise<unknown> {
+  return page.evaluate(
+    ([table, row]) =>
+      new Promise<unknown>((resolve, reject) => {
+        const opening = indexedDB.open('small-bridges');
+        opening.onerror = () => reject(opening.error ?? new Error('cannot open'));
+        opening.onsuccess = () => {
+          const db = opening.result;
+          if (!db.objectStoreNames.contains(table)) {
+            db.close();
+            resolve(null);
+            return;
+          }
+          const reading = db.transaction(table).objectStore(table).get(row);
+          reading.onerror = () => reject(reading.error ?? new Error('cannot read'));
+          reading.onsuccess = () => {
+            db.close();
+            resolve(reading.result ?? null);
+          };
+        };
+      }),
+    [store, key] as const,
+  );
+}
+
+/** What the device has kept of the guardian's work on a lesson: what the picture is about, and whether it is approved. */
+export async function keptPreparation(page: Page, lessonId: string): Promise<{ interest: string; sentence: string; approved: boolean } | null> {
+  const record = (await stored(page, 'preparations', lessonId)) as { preparation: { draft: { interest: string; sentence: string }; approval: unknown } } | null;
+  return record ? { interest: record.preparation.draft.interest, sentence: record.preparation.draft.sentence, approved: record.preparation.approval !== null } : null;
+}
+
+/** The lesson the device will open on the child's side, by its id. */
+export async function keptCurrent(page: Page): Promise<string | null> {
+  const record = (await stored(page, 'settings', 'current')) as { value: string } | null;
+  return record?.value ?? null;
+}
+
 export const board = (page: Page, name: string): Locator => page.locator(`main[data-board="${name}"]`);
 
 export const goButton = (page: Page): Locator => page.getByRole('button', { name: /^Πάμε/ });
@@ -101,15 +144,16 @@ export const card = (page: Page, text: string, nth = 0): Locator => page.getByRo
 /** The lesson's picture on the board: as a picture, or as the colouring page. */
 export const picture = (page: Page): Locator => page.getByRole('main').locator('svg[role="img"], svg[role="group"]').first();
 
-/** Touches a thing in the picture: on its drawing, where a child would. */
+/** Touches a thing in the picture: on its drawing, where a child would. A word that no thing has is the lesson's own object. */
 export async function touch(page: Page, word: string): Promise<void> {
-  if (word !== 'παπί') {
-    await picture(page).locator(`g[data-word="${word}"] > *`).last().click();
+  const thing = picture(page).locator(`g[data-word="${word}"] > *`);
+  if ((await thing.count()) > 0) {
+    await thing.last().click();
     return;
   }
   // On the highest part of its drawing, which also shows when it is hiding behind something.
-  const top = await picture(page).locator('g[data-lesson-object]').evaluate((duck) => {
-    const boxes = [...duck.querySelectorAll('*')].map((shape) => shape.getBoundingClientRect()).filter((box) => box.width > 12 && box.height > 12);
+  const top = await picture(page).locator('g[data-lesson-object]').evaluate((object) => {
+    const boxes = [...object.querySelectorAll('*')].map((shape) => shape.getBoundingClientRect()).filter((box) => box.width > 12 && box.height > 12);
     const highest = boxes.sort((one, other) => one.top + one.height / 2 - (other.top + other.height / 2))[0];
     return highest ? { x: highest.left + highest.width / 2, y: highest.top + highest.height / 2 } : null;
   });
@@ -162,93 +206,115 @@ export async function trace(page: Page, letter: number): Promise<void> {
   }
 }
 
-/** The boards of the lesson in the default order, each with what a child does to finish it. */
-const WALK: { board: string; finish: (page: Page) => Promise<void> }[] = [
-  { board: 'start', finish: async (page) => page.getByRole('button', { name: 'Ξεκινάμε' }).click() },
-  {
-    board: 'see',
-    finish: async (page) => {
-      await touch(page, 'παπί');
-      await goButton(page).click();
-    },
-  },
-  {
-    board: 'listen',
-    finish: async (page) => {
-      for (const piece of ['πα', 'πί', 'παπί']) await card(page, piece).click();
-      await goButton(page).click();
-    },
-  },
-  {
-    board: 'find',
-    finish: async (page) => {
-      await card(page, 'παπί').click();
-      await goButton(page).click();
-    },
-  },
-  {
-    board: 'join',
-    finish: async (page) => {
-      for (const syllable of ['πα', 'πί']) await card(page, syllable).click();
-      await goButton(page).click();
-    },
-  },
-  {
-    board: 'letters',
-    finish: async (page) => {
-      for (const letter of ['π', 'α', 'π', 'ί']) await card(page, letter).click();
-    },
-  },
-  { board: 'made', finish: async (page) => goButton(page).click() },
-  {
-    board: 'write-trace',
-    finish: async (page) => {
-      for (const letter of [0, 1, 2, 3]) await trace(page, letter);
-      await goButton(page).click();
-    },
-  },
-  { board: 'choose', finish: async (page) => page.getByRole('button', { name: 'Ζωγραφική' }).click() },
-  {
-    board: 'colouring',
-    finish: async (page) => {
-      await page.locator('[data-region="background"]').click({ position: { x: 12, y: 12 } });
-      await goButton(page).click();
-    },
-  },
-  {
-    board: 'book',
-    finish: async (page) => {
-      await page.getByRole('button', { name: 'Άκου τη σελίδα' }).click();
-      await goButton(page).click();
-    },
-  },
-  {
-    board: 'together',
-    finish: async (page) => {
-      for (const line of ['Πα πα πα', 'Πι πι πι']) await turnLine(page).filter({ hasText: line }).click();
-      await goButton(page).click();
-    },
-  },
-  {
-    board: 'play',
-    finish: async (page) => {
-      await touch(page, 'παπί');
-      await goButton(page).click();
-    },
-  },
-  { board: 'show', finish: async (page) => page.getByRole('button', { name: 'Το έδειξα' }).click() },
-  { board: 'end', finish: async (page: Page) => page.getByRole('button', { name: 'Κλείσε' }).click() },
-];
+/** What the walk needs to know about a lesson: its word, how it splits, and the lines read in turns. */
+export interface WalkLesson {
+  word: string;
+  syllables: string[];
+  lines: string[];
+}
 
-export const BOARDS = WALK.map((step) => step.board);
+export const PAPI: WalkLesson = { word: 'παπί', syllables: ['πα', 'πί'], lines: ['Πα πα πα', 'Πι πι πι'] };
+export const PITA: WalkLesson = { word: 'πίτα', syllables: ['πί', 'τα'], lines: ['Πι πι πι', 'Τα τα τα'] };
+export const PATATA: WalkLesson = { word: 'πατάτα', syllables: ['πα', 'τά', 'τα'], lines: ['Πα πα πα', 'Τα τα τα'] };
+
+interface WalkStep {
+  board: string;
+  finish: (page: Page) => Promise<void>;
+}
+
+/** The boards of a lesson in the default order, each with what a child does to finish it. */
+function walkOf({ word, syllables, lines }: WalkLesson): WalkStep[] {
+  const letters = [...syllables.join('')];
+  return [
+    { board: 'start', finish: async (page) => page.getByRole('button', { name: 'Ξεκινάμε' }).click() },
+    {
+      board: 'see',
+      finish: async (page) => {
+        await touch(page, word);
+        await goButton(page).click();
+      },
+    },
+    {
+      board: 'listen',
+      finish: async (page) => {
+        for (const piece of [...syllables, word]) await card(page, piece).click();
+        await goButton(page).click();
+      },
+    },
+    {
+      board: 'find',
+      finish: async (page) => {
+        await card(page, word).click();
+        await goButton(page).click();
+      },
+    },
+    {
+      board: 'join',
+      finish: async (page) => {
+        for (const syllable of syllables) await card(page, syllable).click();
+        await goButton(page).click();
+      },
+    },
+    {
+      board: 'letters',
+      finish: async (page) => {
+        for (const letter of letters) await card(page, letter).click();
+      },
+    },
+    { board: 'made', finish: async (page) => goButton(page).click() },
+    {
+      board: 'write-trace',
+      finish: async (page) => {
+        for (const letter of letters.keys()) await trace(page, letter);
+        await goButton(page).click();
+      },
+    },
+    { board: 'choose', finish: async (page) => page.getByRole('button', { name: 'Ζωγραφική' }).click() },
+    {
+      board: 'colouring',
+      finish: async (page) => {
+        await page.locator('[data-region="background"]').click({ position: { x: 12, y: 12 } });
+        await goButton(page).click();
+      },
+    },
+    {
+      board: 'book',
+      finish: async (page) => {
+        await page.getByRole('button', { name: 'Άκου τη σελίδα' }).click();
+        await goButton(page).click();
+      },
+    },
+    {
+      board: 'together',
+      finish: async (page) => {
+        for (const line of lines) await turnLine(page).filter({ hasText: line }).click();
+        await goButton(page).click();
+      },
+    },
+    {
+      board: 'play',
+      finish: async (page) => {
+        await touch(page, word);
+        await goButton(page).click();
+      },
+    },
+    { board: 'show', finish: async (page) => page.getByRole('button', { name: 'Το έδειξα' }).click() },
+    { board: 'end', finish: async (page: Page) => page.getByRole('button', { name: 'Κλείσε' }).click() },
+  ];
+}
+
+export const BOARDS = walkOf(PAPI).map((step) => step.board);
 
 /** Plays the lesson from wherever it is up to a board, the way a child would get there. */
-export async function walkTo(page: Page, name: string, onEach?: (board: string) => Promise<void>): Promise<void> {
+export async function walkTo(page: Page, name: string, onEach?: (board: string) => Promise<void>, lesson: WalkLesson = PAPI): Promise<void> {
+  const walk = walkOf(lesson);
+  // The page may still be on its way to the lesson: wait until a board is there before asking which one.
+  await expect(page.locator('main[data-board]')).toBeVisible();
   const current = await page.getByRole('main').getAttribute('data-board');
-  const from = WALK.findIndex((step) => step.board === current);
-  const to = WALK.findIndex((step) => step.board === name);
+  const from = walk.findIndex((step) => step.board === current);
+  const to = walk.findIndex((step) => step.board === name);
   if (from === -1 || to === -1) throw new Error(`cannot walk from "${current}" to "${name}"`);
-  for (const step of WALK.slice(from, to)) {
+  for (const step of walk.slice(from, to)) {
     await expect(board(page, step.board)).toBeVisible();
     await onEach?.(step.board);
     await step.finish(page);
@@ -256,3 +322,19 @@ export async function walkTo(page: Page, name: string, onEach?: (board: string) 
   await expect(board(page, name)).toBeVisible();
   await onEach?.(name);
 }
+
+/**
+ * What a guardian does to make a lesson ready and put it on this device:
+ * the lesson list, what the child loves, the picture, ready. It ends on the
+ * child's side, at the start of that lesson.
+ */
+export async function prepareAndOpen(page: Page, word: string, interest: string): Promise<void> {
+  await page.goto('/gonios/mathimata');
+  await page.getByRole('main').getByRole('link', { name: new RegExp(`^${word}`) }).click();
+  await page.getByRole('group', { name: 'Αυτά που αγαπά' }).getByRole('button', { name: interest }).click();
+  await page.getByRole('button', { name: 'Φτιάξε την εικόνα' }).click();
+  await page.getByRole('button', { name: 'Το εγκρίνω' }).click();
+  await page.getByRole('button', { name: 'Άνοιξέ το σε αυτή τη συσκευή' }).click();
+  await expect(board(page, 'start')).toBeVisible();
+}
+

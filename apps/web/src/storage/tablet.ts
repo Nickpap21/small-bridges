@@ -1,19 +1,36 @@
-import { contentHash, readLessonPackage, sanitizeChildSettings, type ChildSettings, type LessonPackage } from '@small-bridges/domain';
+import {
+  contentHash,
+  readLessonPackage,
+  readPreparation,
+  sanitizeChildSettings,
+  sanitizeInterest,
+  type ChildSettings,
+  type DraftCheck,
+  type LessonPackage,
+  type Preparation,
+} from '@small-bridges/domain';
 import Dexie, { type Table } from 'dexie';
 import type { Recording } from '../lesson-play/recorder';
 
 /**
- * What this device keeps: the child's settings, the lessons that were sent
- * to it, where the child is in each, and the one recording of reading
- * together per lesson. Everything is read back through the domain's
- * validators; what does not pass is treated as absent.
+ * What this device keeps. For the child: their settings, the lessons that
+ * were put on it, which of them opens, where the child is in each, and the
+ * one recording of reading together per lesson. For the guardian, as long as
+ * there are no accounts: what the child loves and the lessons being
+ * prepared. Everything is read back through the domain's validators; what
+ * does not pass is treated as absent.
  *
  * Nothing here leaves the device. There are no ids of people, only the
  * lesson's own id.
  */
 interface SettingsRecord {
-  key: 'child';
+  key: 'child' | 'current' | 'interest';
   value: unknown;
+}
+
+interface PreparationRecord {
+  lessonId: string;
+  preparation: unknown;
 }
 
 interface PackageRecord {
@@ -41,11 +58,13 @@ export class TabletDb extends Dexie {
   packages!: Table<PackageRecord, string>;
   runs!: Table<RunRecord, string>;
   recordings!: Table<RecordingRecord, string>;
+  preparations!: Table<PreparationRecord, string>;
 
   constructor(name = 'small-bridges') {
     super(name);
     this.version(1).stores({ settings: 'key', packages: 'lessonId', runs: 'lessonId' });
     this.version(2).stores({ recordings: 'lessonId' });
+    this.version(3).stores({ preparations: 'lessonId' });
   }
 }
 
@@ -68,6 +87,35 @@ export async function readChild(db: TabletDb): Promise<ChildSettings | null> {
 
 export async function writeChild(db: TabletDb, child: ChildSettings): Promise<void> {
   await db.settings.put({ key: 'child', value: child });
+}
+
+/** The lesson the child's side opens, by its id; null on a device nothing was put on yet. */
+export async function readCurrent(db: TabletDb): Promise<string | null> {
+  const record = await db.settings.get('current');
+  return typeof record?.value === 'string' ? record.value : null;
+}
+
+export async function writeCurrent(db: TabletDb, lessonId: string): Promise<void> {
+  await db.settings.put({ key: 'current', value: lessonId });
+}
+
+export async function readInterest(db: TabletDb): Promise<string | null> {
+  const record = await db.settings.get('interest');
+  return sanitizeInterest(record?.value);
+}
+
+export async function writeInterest(db: TabletDb, interest: string): Promise<void> {
+  await db.settings.put({ key: 'interest', value: interest });
+}
+
+/** Keeps the guardian's work on a lesson. There is one per lesson; a new one replaces the old. */
+export async function keepPreparation(db: TabletDb, preparation: Preparation): Promise<void> {
+  await db.preparations.put({ lessonId: preparation.lessonId, preparation });
+}
+
+export async function readKeptPreparation(db: TabletDb, check: DraftCheck): Promise<Preparation | null> {
+  const record = await db.preparations.get(check.lessonId);
+  return record ? readPreparation(record.preparation, check) : null;
 }
 
 /** Puts a lesson on the device. It replaces the one that was there for the same lesson. */

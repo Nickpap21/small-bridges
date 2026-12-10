@@ -51,6 +51,35 @@ export async function expectFingerSized(page: Page): Promise<void> {
   expect(small).toEqual([]);
 }
 
+/**
+ * Nothing runs off the board or out of its card: every card and place is on
+ * the board, every word is inside its card, and every letter to write over
+ * is on the writing card. A lesson with a longer word must still pass this.
+ */
+export async function expectNothingCutOff(page: Page): Promise<void> {
+  const cut = await page.evaluate(() => {
+    const out: string[] = [];
+    const inside = (inner: DOMRect, outer: DOMRect) => inner.left >= outer.left - 1 && inner.right <= outer.right + 1 && inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1;
+    const main = document.querySelector('main');
+    if (!main) return ['no board'];
+    const boardBox = main.getBoundingClientRect();
+    for (const element of main.querySelectorAll<HTMLElement>('[data-card], [data-slot], button')) {
+      if (!inside(element.getBoundingClientRect(), boardBox)) out.push(`off the board: ${element.innerText.trim() || element.getAttribute('aria-label') || element.tagName}`);
+    }
+    for (const card of main.querySelectorAll<HTMLElement>('[data-card]')) {
+      // The drawn letters themselves; the drawing also keeps empty room above and below them for accents and tails.
+      const letters = [...card.querySelectorAll('[data-school-letters] > g')];
+      if (letters.some((letter) => !inside(letter.getBoundingClientRect(), card.getBoundingClientRect()))) out.push(`out of its card: ${card.innerText.trim()}`);
+    }
+    for (const letter of main.querySelectorAll<SVGGElement>('svg g[data-letter]')) {
+      const surface = letter.ownerSVGElement;
+      if (surface && !inside(letter.getBoundingClientRect(), surface.getBoundingClientRect())) out.push(`off the writing card: letter ${letter.dataset.letter}`);
+    }
+    return out;
+  });
+  expect(cut).toEqual([]);
+}
+
 /** No clock, no bar that fills, and no number on screen: nothing that could be a score or a count. */
 export async function expectNoScore(page: Page): Promise<void> {
   await expect(page.getByRole('timer')).toHaveCount(0);
@@ -82,12 +111,14 @@ export function watch(page: Page, baseURL: string | undefined) {
 }
 
 /** The shapes of every drawing of the lesson object on screen, without colours, so two drawings can be compared. */
-export function lessonObjectDrawings(page: Page): Promise<string[]> {
-  return page.evaluate(() =>
-    [...document.querySelectorAll('[data-lesson-object="duck"]')].map((group) =>
-      [...group.children]
-        .map((shape) => [shape.tagName, ...['d', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'width', 'height'].map((name) => shape.getAttribute(name) ?? '')].join(' '))
-        .join('|'),
-    ),
+export function lessonObjectDrawings(page: Page, object = 'duck'): Promise<string[]> {
+  return page.evaluate(
+    (id) =>
+      [...document.querySelectorAll(`[data-lesson-object="${id}"]`)].map((group) =>
+        [...group.children]
+          .map((shape) => [shape.tagName, ...['d', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'width', 'height'].map((name) => shape.getAttribute(name) ?? '')].join(' '))
+          .join('|'),
+      ),
+    object,
   );
 }

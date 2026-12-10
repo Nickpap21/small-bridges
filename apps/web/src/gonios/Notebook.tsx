@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useTablet } from '../app/tablet';
 import { NotebookShell } from '../ui/notebook';
 import { ChildSettings } from './ChildSettings';
+import { LessonList } from './LessonList';
 import { NotebookToday } from './NotebookToday';
 import { notebookFrame, type NotebookTab } from './notebook-frame';
 import styles from './pages.module.css';
@@ -14,12 +15,7 @@ export function Notebook({ tab }: { tab: NotebookTab }) {
     <div className={styles.desk}>
       <NotebookShell {...notebookFrame(t, child)} activeTab={tab} dense={tab === 'child'}>
         {tab === 'notes' && <NotebookToday />}
-        {tab === 'lessons' && (
-          <>
-            <h1 className={styles.title}>{t('notebook.lessonsTitle')}</h1>
-            <p className={styles.soon}>{t('notebook.lessonsSoon')}</p>
-          </>
-        )}
+        {tab === 'lessons' && <LessonList />}
         {tab === 'child' && <ChildSettings />}
       </NotebookShell>
     </div>

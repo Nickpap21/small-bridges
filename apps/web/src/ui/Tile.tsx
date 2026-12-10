@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { Icon } from './Icon';
 import { SchoolWord } from './SchoolWord';
+import { Shrink } from './Shrink';
 import styles from './Tile.module.css';
 import { cx } from './cx';
 
@@ -39,6 +40,13 @@ const TYPE_SIZE: Record<TileKind, number> = {
   beatWord: 44,
 };
 
+/**
+ * Cards that hold a whole word are as wide as the design at least, and wider
+ * for a longer word. Every other card has one size; a text too long for it is
+ * written smaller.
+ */
+const GROWS: readonly TileKind[] = ['word', 'looseWord', 'title', 'made', 'beatWord'];
+
 /** The cards of the chant light up while they are sung; they are not cards that speak when touched. */
 const SUNG: readonly TileKind[] = ['beat', 'beatWord'];
 
@@ -57,7 +65,13 @@ export function Tile({ text, kind, state = 'idle', tilt = 0, onPress }: Props) {
   const style = { '--tilt': `${tilt}deg` } as CSSProperties;
   const content = (
     <>
-      <SchoolWord text={text} size={TYPE_SIZE[kind]} />
+      {GROWS.includes(kind) ? (
+        <SchoolWord text={text} size={TYPE_SIZE[kind]} />
+      ) : (
+        <Shrink align="center" className={styles.text}>
+          <SchoolWord text={text} size={TYPE_SIZE[kind]} />
+        </Shrink>
+      )}
       {(state !== 'idle' || kind === 'named') && !SUNG.includes(kind) && (
         <span className={styles.spoken}>
           <Icon name="speaker" size={18} />
@@ -67,13 +81,13 @@ export function Tile({ text, kind, state = 'idle', tilt = 0, onPress }: Props) {
   );
   if (onPress) {
     return (
-      <button type="button" className={className} style={style} data-state={state} onClick={onPress}>
+      <button type="button" className={className} style={style} data-card={kind} data-state={state} onClick={onPress}>
         {content}
       </button>
     );
   }
   return (
-    <div className={className} style={style} data-state={state}>
+    <div className={className} style={style} data-card={kind} data-state={state}>
       {content}
     </div>
   );

@@ -1,26 +1,27 @@
-import { PALETTE, TOKEN_COLOUR, sanitizeChildSettings, type ChildSettings, type LessonPackage } from '@small-bridges/domain';
+import { PALETTE, TOKEN_COLOUR, sanitizeChildSettings, type ChildSettings, type LessonPackage, type Preparation } from '@small-bridges/domain';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { buildBundledPackage, bundledLesson, defaultChild } from '../content/bundled';
+import { savedInterests } from '../content/bundled';
 import type { Recording } from '../lesson-play/recorder';
 import {
   TabletDb,
   forgetOldRecordings,
   forgetRecording,
+  keepPreparation,
   keepRecording,
   keepStorage,
-  readChild,
-  readPackage,
   readRecording,
   readRun,
   storePackage,
   writeChild,
+  writeCurrent,
+  writeInterest,
   writeRun,
 } from '../storage/tablet';
+import { choosePicture, lessonToOpen, openDevice, resealed, startingDevice, type Device } from './device';
 
 /**
- * What this device knows: the child it is set up for and the lesson that is
- * on it. Until there are accounts (Milestone 2) the parent's pages and the
- * child's lesson are on the same device and meet here.
+ * The child's side of this device: the child it is set up for and the lesson
+ * that is on it. It reads only sealed lesson packages.
  */
 export interface Tablet {
   child: ChildSettings;
@@ -39,12 +40,40 @@ export interface Tablet {
   };
 }
 
+/**
+ * The guardian's side: what the child loves and the lessons being prepared.
+ * Until there are accounts it is kept on this device, next to the child's
+ * side, and meets it in one place only: `openHere`.
+ */
+export interface Family {
+  /** What the child loves now, in the guardian's words. */
+  interest: string;
+  /** The interests the family has saved. */
+  interests: readonly string[];
+  /** The guardian's work, by lesson id. */
+  preparations: Readonly<Record<string, Preparation>>;
+  /** Chooses what the picture of a lesson is about. False when there is no picture about that. */
+  choose(lessonId: string, interest: string): boolean;
+  /** Keeps the guardian's work on a lesson: new words, or an approval. */
+  keep(preparation: Preparation): void;
+  /** Puts a prepared lesson on this device for the child. False when its picture is not approved. */
+  openHere(lessonId: string): boolean;
+}
+
 const TabletContext = createContext<Tablet | null>(null);
+
+const FamilyContext = createContext<Family | null>(null);
 
 export function useTablet(): Tablet {
   const tablet = useContext(TabletContext);
   if (!tablet) throw new Error('useTablet needs a TabletProvider above it');
   return tablet;
+}
+
+export function useFamily(): Family {
+  const family = useContext(FamilyContext);
+  if (!family) throw new Error('useFamily needs a TabletProvider above it');
+  return family;
 }
 
 /** The colour that goes with the child's mark, as a CSS colour. */
@@ -57,22 +86,15 @@ function quietly(work: Promise<unknown>): void {
   work.catch((error: unknown) => console.error(error));
 }
 
-async function open(db: TabletDb): Promise<{ child: ChildSettings; lesson: LessonPackage }> {
-  // Recordings of a child's voice are not kept longer than they are needed.
-  await forgetOldRecordings(db, Date.now()).catch((error: unknown) => console.error(error));
-  const child = (await readChild(db)) ?? defaultChild;
-  const built = buildBundledPackage(child);
-  const stored = await readPackage(db, bundledLesson.lesson.id);
-  if (stored?.id === built.id) return { child, lesson: stored };
-  await storePackage(db, built);
-  return { child, lesson: built };
+interface Opened extends Device {
+  /** Null when the device's storage could not be opened; everything then works without being remembered. */
+  db: TabletDb | null;
 }
 
-interface Opened {
-  /** Null when the device's storage could not be opened; the lesson then runs without being remembered. */
-  db: TabletDb | null;
-  child: ChildSettings;
-  lesson: LessonPackage;
+async function open(db: TabletDb): Promise<Opened> {
+  // Recordings of a child's voice are not kept longer than they are needed.
+  await forgetOldRecordings(db, Date.now()).catch((error: unknown) => console.error(error));
+  return { db, ...(await openDevice(db)) };
 }
 
 export function TabletProvider({ children }: { children: ReactNode }) {
@@ -82,10 +104,9 @@ export function TabletProvider({ children }: { children: ReactNode }) {
     let current = true;
     const db = new TabletDb();
     open(db)
-      .then((opened): Opened => ({ db, ...opened }))
       .catch((error: unknown): Opened => {
         console.error(error);
-        return { db: null, child: defaultChild, lesson: buildBundledPackage(defaultChild) };
+        return { db: null, ...startingDevice() };
       })
       .then((opened) => {
         if (current) setState(opened);
@@ -112,9 +133,9 @@ export function TabletProvider({ children }: { children: ReactNode }) {
       changeChild(change) {
         const child = sanitizeChildSettings({ ...state.child, ...change });
         if (!child) return;
-        const resealed = buildBundledPackage(child);
-        setState({ db, child, lesson: resealed });
-        if (db) quietly(Promise.all([writeChild(db, child), storePackage(db, resealed)]));
+        const again = resealed(lesson, child);
+        setState({ ...state, child, lesson: again });
+        if (db) quietly(Promise.all([writeChild(db, child), storePackage(db, again)]));
       },
       loadRun: () => (db ? readRun(db, lesson).catch(() => null) : Promise.resolve(null)),
       saveRun(snapshot) {
@@ -128,7 +149,38 @@ export function TabletProvider({ children }: { children: ReactNode }) {
     };
   }, [state]);
 
+  const family = useMemo<Family | null>(() => {
+    if (!state) return null;
+    const { db } = state;
+    const keep = (preparation: Preparation, interest = state.interest) => {
+      setState({ ...state, interest, preparations: { ...state.preparations, [preparation.lessonId]: preparation } });
+      if (db) quietly(Promise.all([keepPreparation(db, preparation), writeInterest(db, interest)]));
+    };
+    return {
+      interest: state.interest,
+      interests: savedInterests,
+      preparations: state.preparations,
+      choose(lessonId, interest) {
+        const preparation = choosePicture(state, lessonId, interest);
+        if (preparation) keep(preparation, interest);
+        return preparation !== null;
+      },
+      keep: (preparation) => keep(preparation),
+      openHere(lessonId) {
+        const lesson = lessonToOpen(state, lessonId);
+        if (!lesson) return false;
+        setState({ ...state, lesson });
+        if (db) quietly(Promise.all([storePackage(db, lesson), writeCurrent(db, lessonId)]));
+        return true;
+      },
+    };
+  }, [state]);
+
   // Reading the device takes a moment; until then there is nothing to show, and nothing is shown.
-  if (!tablet) return null;
-  return <TabletContext.Provider value={tablet}>{children}</TabletContext.Provider>;
+  if (!tablet || !family) return null;
+  return (
+    <TabletContext.Provider value={tablet}>
+      <FamilyContext.Provider value={family}>{children}</FamilyContext.Provider>
+    </TabletContext.Provider>
+  );
 }

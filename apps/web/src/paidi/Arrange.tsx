@@ -1,6 +1,7 @@
 import { trayTiles, type Arrangement, type LessonObject } from '@small-bridges/domain';
 import { useTranslation } from 'react-i18next';
 import { LessonObjectSvg } from '../scene/LessonObjectSvg';
+import { Shrink } from '../ui/Shrink';
 import { Tile, type TileKind } from '../ui/Tile';
 import { Slot, Tray } from '../ui/Tray';
 import { Draggable } from './Draggable';
@@ -46,19 +47,21 @@ export function Arrange({ arrangement, look, object, onPlace }: Props) {
 
   return (
     <>
-      <div className={styles.prompt}>
-        <LessonObjectSvg object={object} width={sizes.duck} lift="high" />
-        <div className={styles.places} role="group" aria-label={t('lesson.places')}>
-          {arrangement.slots.map((tileId, index) => {
-            const tile = tileId === null ? undefined : tileById.get(tileId);
-            return (
-              <Slot key={index} index={index} size={sizes.slot} label={t('child.emptySlot')}>
-                {tile && <Tile kind={sizes.placed} text={tile.text} />}
-              </Slot>
-            );
-          })}
+      <Shrink>
+        <div className={styles.prompt}>
+          <LessonObjectSvg object={object} width={sizes.duck} lift="high" />
+          <div className={styles.places} role="group" aria-label={t('lesson.places')}>
+            {arrangement.slots.map((tileId, index) => {
+              const tile = tileId === null ? undefined : tileById.get(tileId);
+              return (
+                <Slot key={index} index={index} size={sizes.slot} label={t('child.emptySlot')}>
+                  {tile && <Tile kind={sizes.placed} text={tile.text} />}
+                </Slot>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      </Shrink>
       {inTray.length > 0 && (
         <div className={styles.trayFit} style={{ height: (sizes.height + TRAY_PADDING.topAndBottom) * scale }} role="group" aria-label={t('lesson.tray')}>
           <div className={styles.trayScaled} style={{ transform: `scale(${scale})` }}>
