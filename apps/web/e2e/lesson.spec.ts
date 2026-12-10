@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { BOARDS, board, card, carry, goButton, kept, listen, open, said, touch, trace, traceCard, walkTo } from './support/lesson';
-import { expectAccessible, expectFingerSized, expectNoScore, expectStillAndPlain, lessonObjectDrawings, watch } from './support/rules';
+import { expectAccessible, expectFingerSized, expectNoScore, expectNothingCutOff, expectStillAndPlain, lessonObjectDrawings, watch } from './support/rules';
 
 /**
  * The lesson «παπί» as a whole, and its first half board by board: Αρχή,
@@ -29,6 +29,7 @@ test.describe('every board of the lesson', () => {
       await expectAccessible(page);
       await expectStillAndPlain(page);
       await expectNoScore(page);
+      await expectNothingCutOff(page);
       // The child's boards are made for a tablet; on a phone they are only shown scaled down.
       if (testInfo.project.name === 'tablet') await expectFingerSized(page);
     };
