@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { lessonObjectDrawings } from './support/rules';
 
 /** What is running right now, as the browser sees it. */
 function runningAnimations(page: Page) {
@@ -13,18 +14,11 @@ function runningAnimations(page: Page) {
 test.describe('the materials', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/gallery');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   });
 
   test('draw the lesson object identically wherever it appears', async ({ page }) => {
-    const drawings = await page.evaluate(() =>
-      [...document.querySelectorAll('[data-lesson-object="duck"]')].map((group) =>
-        [...group.children]
-          .map((shape) =>
-            [shape.tagName, ...['d', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'width', 'height'].map((name) => shape.getAttribute(name) ?? '')].join(' '),
-          )
-          .join('|'),
-      ),
-    );
+    const drawings = await lessonObjectDrawings(page);
     // Three bridges, the picture, its outline, the object alone and its outline.
     expect(drawings).toHaveLength(7);
     expect(new Set(drawings).size).toBe(1);

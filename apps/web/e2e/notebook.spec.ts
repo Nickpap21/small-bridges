@@ -49,4 +49,34 @@ test.describe('the notebook', () => {
     await expect(marks.getByRole('button', { pressed: true })).toHaveAccessibleName('Κύκλος');
     await expect(page.getByRole('group', { name: 'ΠΩΣ ΓΡΑΦΕΙ' }).getByRole('button')).toHaveText(['Δάχτυλο', 'Κάρτες', 'Πλήκτρα']);
   });
+
+  test('keeps what the parent chose on the device', async ({ page }) => {
+    await page.goto('/gonios/paidi');
+    await page.getByRole('group', { name: 'ΤΟ ΣΗΜΑΔΙ ΤΟΥ' }).getByRole('button', { name: 'Τετράγωνο' }).click();
+    await page.getByRole('group', { name: 'ΗΧΟΣ' }).getByRole('button', { name: 'Χαμηλά' }).click();
+    await page.getByRole('group', { name: 'ΚΙΝΗΣΗ' }).getByRole('button', { name: 'Κανονικά' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'normal');
+    // Moving to another page of the notebook gives the device time to write.
+    await page.getByRole('navigation', { name: 'Ενότητες' }).getByRole('link', { name: 'Σημειώσεις' }).click();
+    await expect(page.getByRole('heading', { name: 'ΑΠΟ ΤΟ ΣΧΟΛΕΙΟ' })).toBeVisible();
+
+    await page.goto('/gonios/paidi');
+    await expect(page.getByRole('group', { name: 'ΤΟ ΣΗΜΑΔΙ ΤΟΥ' }).getByRole('button', { pressed: true })).toHaveAccessibleName('Τετράγωνο');
+    await expect(page.getByRole('group', { name: 'ΗΧΟΣ' }).getByRole('button', { pressed: true })).toHaveText('Χαμηλά');
+    await expect(page.getByRole('group', { name: 'ΚΙΝΗΣΗ' }).getByRole('button', { pressed: true })).toHaveText('Κανονικά');
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'normal');
+  });
+
+  test('says plainly that the keyboard is not there yet', async ({ page }) => {
+    await page.goto('/gonios/paidi');
+    await page.getByRole('group', { name: 'ΠΩΣ ΓΡΑΦΕΙ' }).getByRole('button', { name: 'Πλήκτρα' }).click();
+    await expect(page.getByText('Τα πλήκτρα έρχονται αργότερα. Μέχρι τότε το παιδί γράφει με κάρτες.')).toBeVisible();
+  });
+
+  test('opens the lesson from the note with one tap', async ({ page }) => {
+    await page.goto('/gonios');
+    await page.getByRole('button', { name: 'Άνοιξε το μάθημα «παπί»' }).click();
+    await expect(page).toHaveURL(/\/paidi$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Γεια σου, Γιάννη!');
+  });
 });

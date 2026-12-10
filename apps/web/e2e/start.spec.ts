@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectNoScore } from './support/rules';
 
 /** Board G-P00, the first thing the child sees. */
 test.describe('the start of a lesson', () => {
@@ -28,9 +29,7 @@ test.describe('the start of a lesson', () => {
   });
 
   test('has no timer, score or count anywhere', async ({ page }) => {
-    await expect(page.getByRole('timer')).toHaveCount(0);
-    await expect(page.getByRole('progressbar')).toHaveCount(0);
-    await expect(page.getByRole('main')).not.toHaveText(/\d/);
+    await expectNoScore(page);
   });
 
   for (const size of [
