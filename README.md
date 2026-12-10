@@ -2,7 +2,7 @@
 
 A learning app for children on the autism spectrum in Greek primary school. A child works on the same lesson goal as their class, through something they already love. The interest changes the picture and the story, never the goal or the words.
 
-Status: Milestone 3. Three lessons («παπί», «πίτα», «πατάτα») play on a tablet, offline, from Αρχή to Τέλος: Βλέπω, Ακούω, Λύνω, Γράφω, Φτιάχνω (colouring, puzzle or song), Διαβάζω (the school book, reading in turns, an optional recording that stays on the tablet), Παίζω and Δείχνω. In the parent's notebook a guardian picks a lesson, chooses what the child loves, sees the picture and its words, changes the words, approves, and opens the lesson on the same device; the notebook also has the note from school and the child's settings: the name and its forms, the mark, how the child writes (finger, cards or keys), sound, motion and the order of the steps. Everything is kept on the device unless the guardian makes an account, which is needed only to send a lesson to another device: sign in with an email address and a code, pair the child's tablet by the code it shows, send; the tablet takes the lesson the next time it opens and plays it offline. A guardian can download everything the family holds and delete the account. With an account, a guardian can also write what the child loves in their own words and get a picture about it to look at, change, ask again for, and approve before the child sees anything; the picture is proposed by an AI model as data and drawn by the app. No real model has been asked yet: see below.
+Status: Milestone 4. Three lessons («παπί», «πίτα», «πατάτα») play on a tablet, offline, from Αρχή to Τέλος: Βλέπω, Ακούω, Λύνω, Γράφω, Φτιάχνω (colouring, puzzle or song), Διαβάζω (the school book, reading in turns, an optional recording that stays on the tablet), Παίζω and Δείχνω. In the parent's notebook a guardian picks a lesson, chooses what the child loves, sees the picture and its words, changes the words, approves, and opens the lesson on the same device; the notebook also has the note from school and the child's settings: the name and its forms, the mark, how the child writes (finger, cards or keys), sound, motion and the order of the steps. Everything is kept on the device unless the guardian makes an account, which is needed only to send a lesson to another device: sign in with an email address and a code, pair the child's tablet by the code it shows, send; the tablet takes the lesson the next time it opens and plays it offline. A guardian can download everything the family holds and delete the account. With an account, a guardian can also write what the child loves in their own words and get a picture about it to look at, change, ask again for, and approve before the child sees anything; the picture is proposed by an AI model as data and drawn by the app. No real model has been asked yet: see below. A guardian can record their own voice for the letters, the syllables and the word of a lesson; the child then hears it in the lesson wherever there is a recording, and with an account it reaches the paired tablet with the lesson. A lesson that is ready has a worksheet: one A4 page to print, with the approved picture as lines to colour.
 
 - [Plan, milestones and open questions](docs/plan.md)
 - [Domain glossary and module boundaries](docs/domain.md)
@@ -31,7 +31,7 @@ pnpm build && pnpm --filter @small-bridges/web preview
 
 To start the lesson from the beginning, or to see the app as on a new device, clear the site's data in the browser.
 
-The whole system in containers (app behind nginx, API, PostgreSQL):
+The whole system in containers (app behind nginx, API, PostgreSQL, object storage):
 
 ```bash
 cp .env.example .env
@@ -57,6 +57,19 @@ Out of the box (`AI_PROVIDER=fake` in `.env.example`) pictures in the guardian's
 | `AI_OWN_KEYS` | Whose keys a family may bring instead: any of `anthropic,openai,google`, or `none`. |
 
 What is sent to the provider is the lesson's word, the names of the colours and the guardian's words about the interest; never the child's name or anything about the family. Nothing a model returns is shown to a child before a guardian approves it. Read `docs/adr/0016-pictures-from-a-model.md` before choosing a provider: where it runs is a decision about children's data, and no provider has been called from this code yet.
+
+### The guardians' voice clips
+
+The API keeps the sound of each clip in an S3-compatible object store, encrypted with a key derived from `SECRET_KEY` before it is stored. Compose starts one beside the API ([Garage](https://garagehq.deuxfleurs.fr), reachable only from the API) and makes its bucket and access key from `.env`. For a store somewhere else, in the EU:
+
+| Setting | Meaning |
+| --- | --- |
+| `S3_ENDPOINT` | The address of the store, for example `https://s3.example.eu`. Requests are path-style: `endpoint/bucket/name`. |
+| `S3_BUCKET` | The bucket. Private, with no public access. |
+| `S3_REGION` | The region name the store expects in a signature (`garage` for the one in Compose; default `us-east-1`). |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | A key that may read, write and delete in that bucket and nothing else. |
+
+In production the API does not start without these. With `pnpm dev` and none of them set, clips are kept in the API's memory and are gone when it stops. `docs/adr/0017-the-guardians-voice.md` has the reasons.
 
 ## Check it
 
