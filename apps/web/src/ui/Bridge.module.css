@@ -75,6 +75,18 @@
   border-radius: 6px;
 }
 
+.back {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  transition: transform var(--motion) var(--motion-ease);
+}
+
+.back:active {
+  transform: translateY(2px);
+}
+
 .ahead {
   background: var(--card-idle);
   color: var(--ink-muted);

@@ -1,0 +1,25 @@
+.draggable {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  cursor: grab;
+  /* The page must not scroll or zoom under a finger that is carrying a card. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  /* A card let go away from a place goes back to where it lay. */
+  transition: transform var(--motion) var(--motion-ease);
+}
+
+/* While it is carried the card is under the finger, with no lag. */
+.carried {
+  z-index: 5;
+  cursor: grabbing;
+  transition: none;
+}

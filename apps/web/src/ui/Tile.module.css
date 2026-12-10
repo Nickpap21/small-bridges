@@ -50,6 +50,38 @@
   box-shadow: var(--shadow-card-loose);
 }
 
+.looseLetter {
+  width: 100px;
+  height: 116px;
+  box-shadow: var(--shadow-card-loose);
+}
+
+.placedLetter {
+  width: 90px;
+  height: 116px;
+}
+
+.smallLetter {
+  width: 92px;
+  height: 108px;
+  box-shadow: var(--shadow-card-loose);
+}
+
+/* The word of the thing the child just touched in the picture. */
+.named {
+  width: 316px;
+  height: 110px;
+}
+
+/* The word the child has just put together: a little larger, with a warm edge. */
+.made {
+  width: 420px;
+  height: 150px;
+  box-shadow:
+    0 0 0 5px var(--yellow-halo),
+    var(--shadow-card);
+}
+
 .pressable {
   cursor: pointer;
 }

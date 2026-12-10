@@ -1,7 +1,7 @@
 import type { Stage } from '@small-bridges/domain';
 import type { ReactElement } from 'react';
 
-export type IconName = Stage | 'speaker' | 'arrow' | 'chevron';
+export type IconName = Stage | 'speaker' | 'arrow' | 'chevron' | 'eraser';
 
 const speaker = (
   <>
@@ -63,6 +63,12 @@ const DRAWINGS: Record<IconName, ReactElement> = {
     </>
   ),
   chevron: <path d="M9 6l6 6-6 6" />,
+  eraser: (
+    <>
+      <path d="M5 16l9-9 5 5-7 7H8z" />
+      <path d="M12 19h8" />
+    </>
+  ),
 };
 
 interface Props {

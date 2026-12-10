@@ -1,5 +1,7 @@
 import type { TFunction } from 'i18next';
-import { demoChild, demoNote } from '../app/demo';
+import type { ChildSettings } from '@small-bridges/domain';
+import { tokenColour } from '../app/tablet';
+import { demoNote } from '../content/bundled';
 
 export const NOTEBOOK_TABS = [
   { id: 'notes', to: '/gonios' },
@@ -14,9 +16,9 @@ export function longDate(isoDate: string): string {
 }
 
 /** What every notebook page shares: whose notebook, which day, which tabs. */
-export function notebookFrame(t: TFunction) {
+export function notebookFrame(t: TFunction, child: ChildSettings) {
   return {
-    child: { name: demoChild.name.nominative, shape: demoChild.token.shape, colour: demoChild.token.colour },
+    child: { name: child.name.nominative, shape: child.token, colour: tokenColour(child) },
     date: longDate(demoNote.date),
     tabs: NOTEBOOK_TABS.map(({ id, to }) => ({ id, to, label: t(`notebook.tabs.${id}`) })),
     tabsLabel: t('notebook.tabsLabel'),

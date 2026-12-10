@@ -8,6 +8,10 @@
   box-shadow: var(--shadow-frame);
 }
 
+.large {
+  width: 668px;
+}
+
 .window {
   position: relative;
   overflow: hidden;

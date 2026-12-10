@@ -50,7 +50,8 @@ Glossary and module boundaries for Μικρές Γέφυρες. Code is English;
 | Stage (plank) | βήμα / σανίδα | One of the eight parts. See the table below. |
 | Stage order | η σειρά των βημάτων | The order of the first seven stages for one child. Set by the guardian, the same for every lesson. `show` is always last. |
 | Step | βήμα 1 από 3 | A part inside a stage (the small dashes on the active plank). |
-| Run | — | One play-through of a package on a device. |
+| Run | — | One play-through of a package on a device. Its saved place is kept for one walk: the lesson, its picture, the stage order and the writing mode. |
+| Progress | — | What is on the table in each stage: which things were touched, which pieces heard, which card lies where, which letters are written. It holds no counts and no times. |
 | Attempt | — | One answer by the child. Never counted, scored or timed. A wrong attempt "sinks back" and the app says the chosen word aloud. |
 | Writing mode | πώς γράφει | `trace` (δάχτυλο), `cards` (κάρτες) or `keyboard` (πλήκτρα). Per child. |
 | Sound level | ήχος | `off` (χωρίς), `low` (χαμηλά), `normal` (κανονικά). Per child. |

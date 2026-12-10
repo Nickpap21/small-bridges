@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { PALETTE } from '@small-bridges/domain';
 import { LessonObjectSvg } from './LessonObjectSvg';
 import { SceneSvg } from './SceneSvg';
-import { papiWeatherPicture as picture } from './catalogue';
+import { bundledLesson } from '../content/bundled';
+
+const picture = { scene: bundledLesson.draft.scene, object: bundledLesson.object, description: bundledLesson.draft.description };
 
 /** The geometry of the lesson object as it was drawn, without colours or line widths. */
 function objectGeometry(markup: string): string[] {

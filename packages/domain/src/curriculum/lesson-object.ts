@@ -1,4 +1,4 @@
-import { sanitizeShapes, type Shape } from './shapes';
+import { isRecord, sanitizeShapes, type Shape } from './shapes';
 
 /**
  * The thing a lesson's word names, drawn once by the app and used unchanged in
@@ -20,10 +20,12 @@ const ID = /^[a-z][a-z0-9-]{0,31}$/;
 const DESCRIPTION = /^[A-Za-z0-9 ,.'-]{0,120}$/;
 
 export function sanitizeLessonObject(input: unknown): LessonObjectResult {
-  const raw = typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : {};
+  const raw = isRecord(input) ? input : {};
   if (typeof raw.id !== 'string' || !ID.test(raw.id)) return { ok: false, reason: 'bad-id' };
 
-  const box = Array.isArray(raw.viewBox) ? raw.viewBox : [];
+  // Written by hand as [x, y, width, height]; stored in a package in the named form.
+  const named = isRecord(raw.viewBox) ? [raw.viewBox.x, raw.viewBox.y, raw.viewBox.width, raw.viewBox.height] : [];
+  const box: unknown[] = Array.isArray(raw.viewBox) ? raw.viewBox : named;
   const [x, y, width, height] = box;
   const numbers = [x, y, width, height].every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 1000);
   if (box.length !== 4 || !numbers || (width as number) <= 0 || (height as number) <= 0) {

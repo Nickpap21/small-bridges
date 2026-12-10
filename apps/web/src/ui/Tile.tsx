@@ -5,9 +5,20 @@ import styles from './Tile.module.css';
 import { cx } from './cx';
 
 /** The sizes of card the design uses. "Loose" cards lie on the desk at a slight angle. */
-export type TileKind = 'letter' | 'syllable' | 'word' | 'looseSyllable' | 'looseWord' | 'title';
+export type TileKind =
+  | 'letter'
+  | 'syllable'
+  | 'word'
+  | 'looseSyllable'
+  | 'looseWord'
+  | 'looseLetter'
+  | 'placedLetter'
+  | 'smallLetter'
+  | 'named'
+  | 'title'
+  | 'made';
 
-/** `lit` is the piece being spoken; `sunk` is a wrong choice that has settled back into the tray. */
+/** `lit` is the piece that was just spoken; `sunk` is a wrong choice that has settled back into the tray. */
 export type TileState = 'idle' | 'lit' | 'sunk';
 
 const TYPE_SIZE: Record<TileKind, number> = {
@@ -16,7 +27,12 @@ const TYPE_SIZE: Record<TileKind, number> = {
   word: 76,
   looseSyllable: 96,
   looseWord: 54,
+  looseLetter: 72,
+  placedLetter: 72,
+  smallLetter: 66,
+  named: 54,
   title: 110,
+  made: 110,
 };
 
 interface Props {
@@ -35,7 +51,7 @@ export function Tile({ text, kind, state = 'idle', tilt = 0, onPress }: Props) {
   const content = (
     <>
       <SchoolWord text={text} size={TYPE_SIZE[kind]} />
-      {state === 'sunk' && (
+      {(state !== 'idle' || kind === 'named') && (
         <span className={styles.spoken}>
           <Icon name="speaker" size={18} />
         </span>

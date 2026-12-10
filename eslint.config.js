@@ -107,7 +107,7 @@ export default tseslint.config(
 
   // Things that run on Node.
   {
-    files: ['apps/api/**/*.ts', 'apps/web/*.config.ts', 'apps/web/e2e/**/*.ts', '*.config.js'],
+    files: ['apps/api/**/*.ts', 'apps/web/*.config.ts', 'apps/web/e2e/**/*.ts', 'apps/web/scripts/**/*.mjs', '*.config.js'],
     languageOptions: { globals: globals.node },
   },
   {

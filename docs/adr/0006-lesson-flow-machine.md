@@ -1,6 +1,6 @@
 # 0006 · The lesson flow is one state machine built from the child's stage order
 
-**Status:** Accepted (2026-12-09)
+**Status:** Accepted (2026-12-09) See [0011](0011-milestone-1a-moving-through-a-lesson.md) for the events as built and for walking back.
 
 ## Context
 

@@ -30,4 +30,12 @@ describe('sanitizeLessonObject', () => {
     expect(sanitizeLessonObject({ ...duck, shapes: [{ t: 'image' }] }).ok).toBe(false);
     expect(sanitizeLessonObject(null).ok).toBe(false);
   });
+
+  it('reads back what it wrote: a stored object is accepted and comes out the same', () => {
+    const first = sanitizeLessonObject(duck);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const second = sanitizeLessonObject(JSON.parse(JSON.stringify(first.object)));
+    expect(second).toEqual(first);
+  });
 });
