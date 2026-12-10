@@ -111,7 +111,7 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['apps/api/src/server.ts'],
+    files: ['apps/api/src/server.ts', 'apps/api/src/e2e-server.ts'],
     rules: { 'no-console': 'off' },
   },
 );

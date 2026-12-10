@@ -30,9 +30,17 @@ export default defineConfig({
     { name: 'tablet', use: { browserName: 'chromium', viewport: { width: 1180, height: 820 } } },
     { name: 'phone', use: { browserName: 'chromium', viewport: { width: 390, height: 844 } } },
   ],
-  webServer: {
-    command: 'pnpm preview',
-    url: 'http://localhost:4173',
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    // The real API on a database inside its own process, with mail kept in memory (apps/api/src/e2e-server.ts).
+    {
+      command: 'pnpm --filter @small-bridges/api e2e-server',
+      url: 'http://127.0.0.1:8788/health',
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: 'pnpm preview',
+      url: 'http://localhost:4173',
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
 });

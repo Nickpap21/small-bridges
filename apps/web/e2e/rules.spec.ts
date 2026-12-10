@@ -20,6 +20,8 @@ const PAGES = [
   '/gonios/paidi',
   '/gonios/paidi/onoma',
   '/gonios/paidi/seira',
+  '/gonios/logariasmos',
+  '/syskevi',
 ];
 
 for (const path of PAGES) {
