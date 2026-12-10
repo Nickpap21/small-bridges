@@ -19,3 +19,7 @@
 .touched {
   border: 6px solid var(--white);
 }
+
+.unseen {
+  border-color: transparent;
+}

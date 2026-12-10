@@ -1,3 +1,4 @@
+export * from './curriculum/bounds';
 export * from './curriculum/lesson';
 export * from './curriculum/lesson-object';
 export * from './curriculum/letters';
@@ -13,8 +14,11 @@ export * from './lesson-preparation/scene';
 export * from './lesson-play/arrange';
 export * from './lesson-play/bridge';
 export * from './lesson-play/find';
+export * from './lesson-play/hide';
 export * from './lesson-play/listen';
+export * from './lesson-play/make';
 export * from './lesson-play/progress';
+export * from './lesson-play/read';
 export * from './lesson-play/see';
 export * from './lesson-play/speech';
 export * from './lesson-play/trace';

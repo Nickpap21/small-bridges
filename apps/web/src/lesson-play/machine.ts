@@ -1,15 +1,30 @@
 import {
+  MAKE_ACTIVITIES,
+  READ_STEPS,
   SOLVE_STEPS,
   chooseWord,
+  clearColouring,
   hear,
+  isPaletteColour,
+  lineRead,
+  pageHeard,
+  paint,
+  pickPot,
+  placePiece,
   placeTile,
+  readStepDone,
+  seek,
   solveStepSolved,
   stageFinished,
   startProgress,
   startWriting,
   touchPicture,
   type LessonPackage,
+  type MakeActivity,
+  type MakeState,
+  type PaletteColour,
   type Progress,
+  type ReadStep,
   type SolveStep,
   type Stage,
   type Utterance,
@@ -24,7 +39,9 @@ import { enqueueActions, setup } from 'xstate';
  *
  * The machine only keeps the order. What a touch or a card does, and when a
  * stage is finished, are the domain's pure functions. Every event is
- * something the child did; nothing here moves on a timer.
+ * something the child did; nothing here moves on a timer. (`SUNG` and
+ * `PAGE_HEARD` say that something the child started playing has reached its
+ * end.)
  */
 export type LessonEvent =
   | { type: 'START' }
@@ -34,6 +51,15 @@ export type LessonEvent =
   | { type: 'PLACE'; tile: string; slot?: number }
   | { type: 'TRACED'; letters: boolean[] }
   | { type: 'ERASE' }
+  | { type: 'PICK'; activity: MakeActivity }
+  | { type: 'OTHER' }
+  | { type: 'POT'; colour: PaletteColour }
+  | { type: 'PAINT'; region: string }
+  | { type: 'WIPE' }
+  | { type: 'FIT'; piece: number; slot?: number }
+  | { type: 'SUNG' }
+  | { type: 'PAGE_HEARD' }
+  | { type: 'LINE_READ'; line: number }
   | { type: 'NEXT' }
   | { type: 'GO_TO'; stage: Stage }
   | { type: 'CLOSE' };
@@ -79,14 +105,48 @@ export function createLessonMachine(pkg: LessonPackage) {
     return { progress: withPart(progress, 'solve', solve), say: placed.say };
   };
 
+  /** What the child does while making. Each activity answers only to its own events. */
+  const make = (progress: Progress, event: LessonEvent): Change => {
+    const before = progress.make;
+    let after: MakeState = before;
+    let say: Utterance[] = [];
+    if (event.type === 'PICK' && MAKE_ACTIVITIES.includes(event.activity)) {
+      after = before.choice === event.activity ? before : { ...before, choice: event.activity };
+    } else if (event.type === 'OTHER') {
+      after = before.choice === null ? before : { ...before, choice: null };
+    } else if (before.choice === 'colouring') {
+      let colouring = before.colouring;
+      if (event.type === 'POT' && isPaletteColour(event.colour)) colouring = pickPot(colouring, event.colour);
+      if (event.type === 'PAINT') colouring = paint(colouring, event.region, pkg.draft.scene);
+      if (event.type === 'WIPE') colouring = clearColouring(colouring);
+      after = colouring === before.colouring ? before : { ...before, colouring };
+    } else if (before.choice === 'puzzle' && event.type === 'FIT') {
+      const fitted = placePiece(before.puzzle, event.piece, event.slot, lesson);
+      after = fitted.state === before.puzzle ? before : { ...before, puzzle: fitted.state };
+      say = fitted.say;
+    } else if (before.choice === 'song' && event.type === 'SUNG') {
+      after = before.song.heard ? before : { ...before, song: { heard: true } };
+    }
+    return { progress: withPart(progress, 'make', after), say };
+  };
+
   const machine = setup({
     types: { context: {} as LessonContext, events: {} as LessonEvent, emitted: {} as Say },
     actions: {
       /** One child action in, new progress and words to say out. Nothing else ever changes the context. */
-      move: enqueueActions(({ context, event, enqueue }, params: { where?: 'join' | 'letters' | 'write' }) => {
+      move: enqueueActions(({ context, event, enqueue }, params: { where?: 'join' | 'letters' | 'write' | 'make' | 'play' }) => {
         const { progress } = context;
         let change: Change = { progress, say: [] };
-        if (event.type === 'TOUCH') {
+        if (params.where === 'make') {
+          change = make(progress, event);
+        } else if (event.type === 'TOUCH' && params.where === 'play') {
+          const sought = seek(progress.play, event.word, lesson, things);
+          change = { progress: withPart(progress, 'play', sought.state), say: sought.say };
+        } else if (event.type === 'PAGE_HEARD') {
+          change = { progress: withPart(progress, 'read', pageHeard(progress.read)), say: [] };
+        } else if (event.type === 'LINE_READ') {
+          change = { progress: withPart(progress, 'read', lineRead(progress.read, event.line)), say: [] };
+        } else if (event.type === 'TOUCH') {
           const touched = touchPicture(progress.see, event.word, things);
           change = { progress: withPart(progress, 'see', touched.state), say: touched.say };
         } else if (event.type === 'HEAR') {
@@ -96,7 +156,7 @@ export function createLessonMachine(pkg: LessonPackage) {
           const chosen = chooseWord(progress.solve.find, event.word, lesson);
           const solve = chosen.state === progress.solve.find ? progress.solve : { ...progress.solve, find: chosen.state };
           change = { progress: withPart(progress, 'solve', solve), say: chosen.say };
-        } else if (event.type === 'PLACE' && params.where) {
+        } else if (event.type === 'PLACE' && (params.where === 'join' || params.where === 'letters' || params.where === 'write')) {
           change = place(progress, params.where, event.tile, event.slot);
         } else if (event.type === 'TRACED' && progress.write.mode === 'trace') {
           const before = progress.write.written;
@@ -116,6 +176,7 @@ export function createLessonMachine(pkg: LessonPackage) {
     guards: {
       finished: ({ context }, params: { stage: Stage }) => stageFinished(params.stage, context.progress, lesson),
       stepSolved: ({ context }, params: { step: SolveStep }) => solveStepSolved(params.step, context.progress.solve),
+      readStepDone: ({ context }, params: { step: ReadStep }) => readStepDone(params.step, context.progress.read),
       asked: ({ event }, params: { stage: Stage }) => event.type === 'GO_TO' && event.stage === params.stage,
     },
   });
@@ -163,6 +224,23 @@ export function createLessonMachine(pkg: LessonPackage) {
       return;
     }
 
+    if (stage === 'read') {
+      const [listen, together] = READ_STEPS;
+      const heard = { guard: { type: 'readStepDone' as const, params: { step: listen } }, target: together };
+      stages.read = {
+        initial: 'arrive',
+        on: { GO_TO: back },
+        states: {
+          // A lesson with no lines to read has only the first step, and that one asks nothing.
+          arrive: { always: [{ guard: { type: 'finished', params: { stage } }, target: lesson.readTogether.length > 0 ? together : listen }, heard, { target: listen }] },
+          listen: { on: { PAGE_HEARD: move, NEXT: [forward, heard] } },
+          together: { on: { LINE_READ: move, NEXT: forward } },
+        },
+      };
+      return;
+    }
+
+    const making = { actions: { type: 'move' as const, params: { where: 'make' as const } } };
     stages[stage] = {
       on: {
         NEXT: forward,
@@ -170,6 +248,8 @@ export function createLessonMachine(pkg: LessonPackage) {
         ...(stage === 'see' ? { TOUCH: move } : {}),
         ...(stage === 'listen' ? { HEAR: move } : {}),
         ...(stage === 'write' ? { PLACE: { actions: { type: 'move', params: { where: 'write' } } }, TRACED: move, ERASE: move } : {}),
+        ...(stage === 'make' ? { PICK: making, OTHER: making, POT: making, PAINT: making, WIPE: making, FIT: making, SUNG: making } : {}),
+        ...(stage === 'play' ? { TOUCH: { actions: { type: 'move', params: { where: 'play' } } } } : {}),
       },
     };
   });

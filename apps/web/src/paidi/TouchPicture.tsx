@@ -1,6 +1,6 @@
-import { SCENE_CANVAS, type LessonObject, type Scene } from '@small-bridges/domain';
+import { SCENE_CANVAS, type HidingPlace, type LessonObject, type Scene } from '@small-bridges/domain';
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { SceneSvg } from '../scene/SceneSvg';
+import { LIFT, SceneSvg } from '../scene/SceneSvg';
 import { cx } from '../ui/cx';
 import styles from './TouchPicture.module.css';
 
@@ -13,6 +13,10 @@ interface Props {
   /** The thing touched most recently. */
   last: string | null;
   onTouch: (word: string) => void;
+  /** Hide-and-seek: the lesson object is somewhere else, peeking out from behind something, until it is found. */
+  hiding?: HidingPlace & { found: boolean };
+  /** The word of the thing that is lifted. */
+  lifted?: string | null;
 }
 
 interface Spot {
@@ -21,6 +25,8 @@ interface Spot {
   y: number;
   width: number;
   height: number;
+  /** A thing that is hiding has no ring around it. */
+  ring: boolean;
 }
 
 /** Room between a thing and the ring around it, in picture units. */
@@ -37,7 +43,7 @@ const percent = (part: number, whole: number) => `${(part / whole) * 100}%`;
  * rings overlap, the one whose middle is nearer. Each ring is also a real
  * button, so the picture can be used with a keyboard or a screen reader.
  */
-export function TouchPicture({ scene, object, word, description, last, onTouch }: Props) {
+export function TouchPicture({ scene, object, word, description, last, onTouch, hiding, lifted = null }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const [named, setNamed] = useState<Spot[]>([]);
 
@@ -47,13 +53,19 @@ export function TouchPicture({ scene, object, word, description, last, onTouch }
     setNamed(
       [...groups].map((group) => {
         const box = group.getBBox();
-        return { word: group.dataset.word ?? '', x: box.x, y: box.y, width: box.width, height: box.height };
+        return { word: group.dataset.word ?? '', x: box.x, y: box.y, width: box.width, height: box.height, ring: true };
       }),
     );
   }, [scene]);
 
-  const { x, y, w } = scene.lessonObject;
-  const spots = [...named, { word, x, y, width: w, height: w * object.aspect }];
+  const hidden = hiding !== undefined && !hiding.found;
+  const { x, y, w } = hiding?.placement ?? scene.lessonObject;
+  // While it hides behind something only its upper half shows, and only that half answers to a finger.
+  const showing = hidden && hiding.behind !== null ? 0.5 : 1;
+  const spots: Spot[] = [
+    ...named.map((spot) => (spot.word === lifted ? { ...spot, x: spot.x + LIFT.dx, y: spot.y + LIFT.dy } : spot)),
+    { word, x, y, width: w, height: w * object.aspect * showing, ring: !hidden },
+  ];
 
   const touch = (event: MouseEvent<HTMLDivElement>) => {
     const picture = holder.current;
@@ -75,12 +87,19 @@ export function TouchPicture({ scene, object, word, description, last, onTouch }
 
   return (
     <div ref={holder} className={styles.picture} onClick={touch}>
-      <SceneSvg scene={scene} object={object} label={description} />
-      {spots.map((spot, index) => (
+      <SceneSvg
+        scene={scene}
+        object={object}
+        label={description}
+        lifted={lifted}
+        {...(hiding ? { placement: hiding.placement, behind: hidden ? hiding.behind : null } : {})}
+      />
+      {spots.map((spot) => (
         <button
-          key={index}
+          key={spot.word}
           type="button"
-          className={cx(styles.spot, last === spot.word && styles.touched)}
+          // A thing that is hiding shows no ring, but a keyboard or a screen reader can still reach it.
+          className={cx(styles.spot, !spot.ring && styles.unseen, spot.ring && last === spot.word && styles.touched)}
           style={{
             left: percent(spot.x - MARGIN, SCENE_CANVAS.width),
             top: percent(spot.y - MARGIN, SCENE_CANVAS.height),

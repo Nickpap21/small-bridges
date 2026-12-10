@@ -41,6 +41,10 @@
   --rule-mid: #c9bfae;
   --rule-base: #9fb3bd;
   --letter-pending: #c4b8a2;
+  --page: #fbf8f1;
+  --page-edge: #b9ad97;
+  --pot-shade: rgba(38, 50, 71, 0.18);
+  --cut: rgba(38, 50, 71, 0.3);
 
   /* shadows: paper has a thickness (the stacked edges) and a height above the desk */
   --shade: 60, 45, 25;

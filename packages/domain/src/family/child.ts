@@ -19,8 +19,12 @@ export type SoundLevel = (typeof SOUND_LEVELS)[number];
 export const MOTION_LEVELS = ['still', 'calm', 'normal'] as const;
 export type MotionLevel = (typeof MOTION_LEVELS)[number];
 
-/** Greek needs the name in three cases: «ο Γιάννης», «Γεια σου, Γιάννη!», «του Γιάννη». */
+export const NAME_ARTICLES = ['ο', 'η'] as const;
+export type NameArticle = (typeof NAME_ARTICLES)[number];
+
+/** Greek needs the name in three cases, and its article: «ο Γιάννης», «Γεια σου, Γιάννη!», «του Γιάννη». */
 export interface NameForms {
+  article: NameArticle;
   nominative: string;
   vocative: string;
   genitive: string;
@@ -55,8 +59,10 @@ export function sanitizeChildSettings(raw: unknown): ChildSettings | null {
   if (!isRecord(raw) || !isRecord(raw.name)) return null;
   const nominative = nameForm(raw.name.nominative);
   if (nominative === '') return null;
+  // Most names that end in -ς take «ο». It is only a first guess; the guardian's choice, once made, is kept.
+  const article = oneOf(NAME_ARTICLES, raw.name.article, nominative.endsWith('ς') ? 'ο' : 'η');
   return {
-    name: { nominative, vocative: nameForm(raw.name.vocative) || nominative, genitive: nameForm(raw.name.genitive) || nominative },
+    name: { article, nominative, vocative: nameForm(raw.name.vocative) || nominative, genitive: nameForm(raw.name.genitive) || nominative },
     token: oneOf(TOKEN_SHAPES, raw.token, 'triangle'),
     writingMode: oneOf(WRITING_MODES, raw.writingMode, 'trace'),
     stageOrder: buildStageOrder(raw.stageOrder),

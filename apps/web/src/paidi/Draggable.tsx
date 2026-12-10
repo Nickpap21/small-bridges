@@ -7,6 +7,8 @@ interface Props {
   onTap: () => void;
   /** The card was carried to a place and let go there. */
   onDrop: (slot: number) => void;
+  /** What a screen reader calls the card when what is on it is a picture, not text. */
+  label?: string;
   children: ReactNode;
 }
 
@@ -16,12 +18,11 @@ const PULL = 6;
 const REACH = 20;
 
 function slotUnder(x: number, y: number, scale: number): number | null {
-  const reach = REACH * scale;
-  for (const slot of document.querySelectorAll<HTMLElement>('[data-slot]')) {
-    const box = slot.getBoundingClientRect();
-    if (x >= box.left - reach && x <= box.right + reach && y >= box.top - reach && y <= box.bottom + reach) return Number(slot.dataset.slot);
-  }
-  return null;
+  const slots = [...document.querySelectorAll<HTMLElement>('[data-slot]')].map((slot) => ({ index: Number(slot.dataset.slot), box: slot.getBoundingClientRect() }));
+  const within = (reach: number) =>
+    slots.find(({ box }) => x >= box.left - reach && x <= box.right + reach && y >= box.top - reach && y <= box.bottom + reach)?.index ?? null;
+  // The place the finger is on wins; only then a place it is merely close to (places can lie side by side).
+  return within(0) ?? within(REACH * scale);
 }
 
 /**
@@ -29,7 +30,7 @@ function slotUnder(x: number, y: number, scale: number): number | null {
  * end, so a child who cannot drag is never stuck. The card follows the
  * finger exactly and moves for no other reason.
  */
-export function Draggable({ onTap, onDrop, children }: Props) {
+export function Draggable({ onTap, onDrop, label, children }: Props) {
   const pull = useRef<{ pointer: number; x: number; y: number; scale: number; carried: boolean } | null>(null);
   const carriedLast = useRef(false);
   const [offset, setOffset] = useState<{ x: number; y: number } | null>(null);
@@ -83,6 +84,7 @@ export function Draggable({ onTap, onDrop, children }: Props) {
     <button
       type="button"
       className={cx(styles.draggable, offset && styles.carried)}
+      aria-label={label}
       style={offset ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : undefined}
       onPointerDown={down}
       onPointerMove={move}

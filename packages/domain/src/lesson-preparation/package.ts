@@ -19,6 +19,8 @@ export interface LessonPackage {
   row: LessonRow;
   /** The row, parsed. Always derived from `row`, never stored on its own authority. */
   lesson: CurriculumLesson;
+  /** The title of the school book, as printed on its cover: «Γλώσσα Α΄». Empty when it is not known. */
+  book: string;
   object: LessonObject;
   draft: Draft;
   approval: Approval;
@@ -29,6 +31,7 @@ export const PACKAGE_SCHEMA = 1;
 
 export interface PackageParts {
   row: LessonRow;
+  book: string;
   object: LessonObject;
   draft: Draft;
   approval: Approval | null;
@@ -38,6 +41,12 @@ export interface PackageParts {
 export type PackageResult =
   | { ok: true; package: LessonPackage }
   | { ok: false; reason: 'bad-lesson' | 'wrong-object' | 'wrong-lesson' | 'not-approved' };
+
+/** A book title is a few plain words. Anything else is dropped; the lesson works without it. */
+function bookTitle(raw: unknown): string {
+  const title = typeof raw === 'string' ? raw.normalize('NFC').trim() : '';
+  return /^[\p{L}\p{N} .,΄'’–-]{1,40}$/u.test(title) ? title : '';
+}
 
 /**
  * The only way to make a package. It refuses a draft that is not approved
@@ -52,7 +61,7 @@ export function buildLessonPackage(parts: PackageParts): PackageResult {
   if (parts.draft.lessonId !== parsed.lesson.id) return { ok: false, reason: 'wrong-lesson' };
   if (parts.approval === null || !isApproved(parts.draft, parts.approval)) return { ok: false, reason: 'not-approved' };
 
-  const content = { row: parts.row, object: parts.object, draft: parts.draft, approval: parts.approval, child: parts.child };
+  const content = { row: parts.row, book: bookTitle(parts.book), object: parts.object, draft: parts.draft, approval: parts.approval, child: parts.child };
   return { ok: true, package: { schema: PACKAGE_SCHEMA, id: contentHash(content), ...content, lesson: parsed.lesson } };
 }
 
@@ -76,6 +85,6 @@ export function readLessonPackage(raw: unknown): LessonPackage | null {
   if (!draft.ok || !child || typeof draftHash !== 'string' || (by !== 'guardian' && by !== 'editor') || typeof at !== 'string') return null;
 
   const row = Object.fromEntries(Object.entries(raw.row as Record<string, unknown>).filter(([, value]) => typeof value === 'string')) as LessonRow;
-  const built = buildLessonPackage({ row, object: object.object, draft: draft.draft, approval: { draftHash, by, at }, child });
+  const built = buildLessonPackage({ row, book: bookTitle(raw.book), object: object.object, draft: draft.draft, approval: { draftHash, by, at }, child });
   return built.ok && built.package.id === raw.id ? built.package : null;
 }

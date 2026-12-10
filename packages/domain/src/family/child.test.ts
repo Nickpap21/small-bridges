@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TOKEN_COLOUR, sanitizeChildSettings } from './child';
 
 const good = {
-  name: { nominative: 'Γιάννης', vocative: 'Γιάννη', genitive: 'Γιάννη' },
+  name: { article: 'ο', nominative: 'Γιάννης', vocative: 'Γιάννη', genitive: 'Γιάννη' },
   token: 'triangle',
   writingMode: 'trace',
   stageOrder: ['see', 'listen', 'solve', 'write', 'make', 'read', 'play', 'show'],
@@ -31,6 +31,13 @@ describe('a child’s settings', () => {
     expect(repaired?.name.nominative).toHaveLength(40);
     expect(repaired?.name.vocative).toBe(repaired?.name.nominative);
     expect(repaired?.name.genitive).toBe(repaired?.name.nominative);
+  });
+
+  it('guess the article from the name until the guardian has chosen one', () => {
+    expect(sanitizeChildSettings({ ...good, name: { nominative: 'Γιάννης' } })?.name.article).toBe('ο');
+    expect(sanitizeChildSettings({ ...good, name: { nominative: 'Μαρία' } })?.name.article).toBe('η');
+    expect(sanitizeChildSettings({ ...good, name: { nominative: 'Άρης', article: 'η' } })?.name.article).toBe('η');
+    expect(sanitizeChildSettings({ ...good, name: { nominative: 'Μαρία', article: 'το' } })?.name.article).toBe('η');
   });
 
   it('are refused without a name, or when they are not an object', () => {

@@ -2,7 +2,7 @@
 
 A learning app for children on the autism spectrum in Greek primary school. A child works on the same lesson goal as their class, through something they already love. The interest changes the picture and the story, never the goal or the words.
 
-Status: Milestone 1a. The first half of the lesson «παπί» plays on a tablet, offline: Αρχή, Βλέπω, Ακούω, Λύνω and Γράφω. The four later stages can be crossed but have nothing on them yet. The parent's notebook has the note from school and the child's settings, which are kept on the device. No accounts, no server data, no AI yet.
+Status: Milestone 1b. The whole lesson «παπί» plays on a tablet, offline, from Αρχή to Τέλος: Βλέπω, Ακούω, Λύνω, Γράφω, Φτιάχνω (colouring, puzzle or song), Διαβάζω (the school book, reading in turns, an optional recording that stays on the tablet), Παίζω and Δείχνω. The parent's notebook has the note from school and the child's settings, which are kept on the device. No accounts, no server data, no AI yet.
 
 - [Plan, milestones and open questions](docs/plan.md)
 - [Domain glossary and module boundaries](docs/domain.md)

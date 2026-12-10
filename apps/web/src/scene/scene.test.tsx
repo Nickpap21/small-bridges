@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { PALETTE } from '@small-bridges/domain';
+import { BACKGROUND, PALETTE, hidingPlace } from '@small-bridges/domain';
+import { ColouringSvg } from './ColouringSvg';
 import { LessonObjectSvg } from './LessonObjectSvg';
 import { SceneSvg } from './SceneSvg';
 import { bundledLesson } from '../content/bundled';
@@ -30,6 +31,19 @@ describe('the lesson object', () => {
     expect(objectGeometry(inOutline)).toEqual(expected);
   });
 
+  it('is the same drawing on the colouring page, on a puzzle piece, and where it hides', () => {
+    const expected = objectGeometry(alone);
+    const page = renderToStaticMarkup(
+      <ColouringSvg scene={picture.scene} object={picture.object} fills={{}} label="x" objectLabel="x" regionLabel={() => 'x'} onPaint={() => undefined} onTouchObject={() => undefined} />,
+    );
+    const piece = renderToStaticMarkup(<SceneSvg scene={picture.scene} object={picture.object} part={{ left: 0, top: 0, right: 245, bottom: 244 }} />);
+    const place = hidingPlace(picture.scene, picture.object);
+    const hiding = renderToStaticMarkup(<SceneSvg scene={picture.scene} object={picture.object} label="x" placement={place.placement} behind={place.behind} />);
+    expect(objectGeometry(page)).toEqual(expected);
+    expect(objectGeometry(piece)).toEqual(expected);
+    expect(objectGeometry(hiding)).toEqual(expected);
+  });
+
   it('is placed by the scene, never drawn by it', () => {
     expect(picture.scene.objects.some((o) => o.word === 'παπί')).toBe(false);
     expect(inPicture.match(/data-lesson-object/g)).toHaveLength(1);
@@ -56,5 +70,57 @@ describe('a drawn scene', () => {
     const outline = renderToStaticMarkup(<SceneSvg scene={picture.scene} object={picture.object} mode="outline" label="x" />);
     const used = new Set([...outline.matchAll(/#[0-9A-Fa-f]{6}/g)].map(([hex]) => hex.toUpperCase()));
     expect([...used].sort()).toEqual(['#263247', '#FFFFFF']);
+  });
+});
+
+describe('the colouring page', () => {
+  const page = (fills: Record<string, 'blue' | 'sage'>) =>
+    renderToStaticMarkup(
+      <ColouringSvg
+        scene={picture.scene}
+        object={picture.object}
+        fills={fills}
+        label="Η εικόνα"
+        objectLabel="Το παπί"
+        regionLabel={(word, colour) => `${word ?? 'κομμάτι'}:${colour ?? 'άσπρο'}`}
+        onPaint={() => undefined}
+        onTouchObject={() => undefined}
+      />,
+    );
+
+  it('starts as ink on white, with the lesson object already in its own colours', () => {
+    const blank = page({});
+    const duck = /<g[^>]*data-lesson-object="duck"[^>]*>(.*?)<\/g>/s.exec(blank)?.[1] ?? '';
+    const rest = blank.replace(duck, '');
+    expect(new Set([...rest.matchAll(/#[0-9A-Fa-f]{6}/g)].map(([hex]) => hex.toUpperCase()))).toEqual(new Set(['#263247', '#FFFFFF']));
+    expect(duck).toContain(PALETTE.yellow);
+  });
+
+  it('makes every shape with an inside a button that says what it is and what colour it has', () => {
+    const coloured = page({ [BACKGROUND]: 'blue', '2-0': 'sage' });
+    expect(coloured).toMatch(new RegExp(`fill="${PALETTE.blue}"[^>]*data-region="background"`));
+    expect(coloured).toMatch(new RegExp(`fill="${PALETTE.sage}"[^>]*data-region="2-0"`));
+    expect(coloured).toContain('aria-label="σύννεφο:sage"');
+    expect(coloured).toContain('aria-label="κομμάτι:άσπρο"');
+    // The lesson object is not something to colour: it is a button that says its word.
+    expect(coloured).toContain('aria-label="Το παπί"');
+    expect(coloured).not.toContain('data-region="lesson');
+  });
+});
+
+describe('the picture in hide-and-seek', () => {
+  const place = hidingPlace(picture.scene, picture.object);
+  const markup = renderToStaticMarkup(<SceneSvg scene={picture.scene} object={picture.object} label="x" placement={place.placement} behind={place.behind} lifted="σύννεφο" />);
+
+  it('draws the lesson object just beneath the thing it hides behind, and nowhere else', () => {
+    expect(place.behind).not.toBeNull();
+    expect(markup.match(/data-lesson-object/g)).toHaveLength(1);
+    const groups = [...markup.matchAll(/<g[^>]*(data-lesson-object|class="[^"]*thing[^"]*")/g)].map(([, kind]) => (kind === 'data-lesson-object' ? 'object' : 'thing'));
+    expect(groups.indexOf('object')).toBe(place.behind);
+  });
+
+  it('lifts only the thing that was touched', () => {
+    expect(markup.match(/lifted/g)).toHaveLength(1);
+    expect(markup).toMatch(/class="[^"]*lifted[^"]*"[^>]*data-word="σύννεφο"/);
   });
 });

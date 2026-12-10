@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { buildStageOrder } from '@small-bridges/domain';
 import { buildBundledPackage, defaultChild } from '../content/bundled';
-import { TabletDb, readChild, readPackage, readRun, runKey, storePackage, writeChild, writeRun } from './tablet';
+import { RECORDING_DAYS, TabletDb, forgetOldRecordings, forgetRecording, keepRecording, readChild, readPackage, readRecording, readRun, runKey, storePackage, writeChild, writeRun } from './tablet';
 
 let db: TabletDb;
 let n = 0;
@@ -68,5 +68,45 @@ describe('the child’s place in a lesson', () => {
     expect(runKey(reordered)).not.toBe(runKey(pkg));
     expect(await readRun(db, reordered)).toBeNull();
     expect(await readRun(db, cards)).toBeNull();
+  });
+});
+
+describe('the recording of reading together', () => {
+  const day = 24 * 60 * 60 * 1000;
+  const recording = (text: string) => ({ sound: new Blob([text], { type: 'audio/webm' }), type: 'audio/webm' });
+
+  it('is absent until one is made, and comes back as it was kept', async () => {
+    expect(await readRecording(db, 'papi')).toBeNull();
+    await keepRecording(db, 'papi', recording('voices'), 1000);
+    const kept = await readRecording(db, 'papi');
+    expect(kept?.type).toBe('audio/webm');
+    expect(await kept?.sound.text()).toBe('voices');
+  });
+
+  it('is one per lesson: a new one replaces the old', async () => {
+    await keepRecording(db, 'papi', recording('first'), 1000);
+    await keepRecording(db, 'papi', recording('second'), 2000);
+    expect(await db.recordings.count()).toBe(1);
+    expect(await (await readRecording(db, 'papi'))?.sound.text()).toBe('second');
+  });
+
+  it('can be deleted', async () => {
+    await keepRecording(db, 'papi', recording('voices'), 1000);
+    await forgetRecording(db, 'papi');
+    expect(await readRecording(db, 'papi')).toBeNull();
+  });
+
+  it(`is deleted by itself after ${RECORDING_DAYS} days`, async () => {
+    const now = 100 * day;
+    await keepRecording(db, 'papi', recording('old'), now - (RECORDING_DAYS + 1) * day);
+    await keepRecording(db, 'pita', recording('recent'), now - (RECORDING_DAYS - 1) * day);
+    await forgetOldRecordings(db, now);
+    expect(await readRecording(db, 'papi')).toBeNull();
+    expect(await readRecording(db, 'pita')).not.toBeNull();
+  });
+
+  it('is not handed out when storage holds something that is not sound', async () => {
+    await db.recordings.put({ lessonId: 'papi', sound: new Blob(['<script>'], { type: 'text/html' }), type: 'text/html', at: 1000 });
+    expect(await readRecording(db, 'papi')).toBeNull();
   });
 });

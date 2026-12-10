@@ -15,6 +15,8 @@ export interface CurriculumLesson {
   order: number;
   word: string;
   article: Article;
+  /** «του παπιού», for sentences about the word; null when the row does not give it. */
+  genitive: string | null;
   syllables: string[];
   /** The letters of each syllable, derived from `syllables`. */
   letters: string[][];
@@ -45,6 +47,7 @@ export const LESSON_COLUMNS = [
   'order',
   'word',
   'article',
+  'genitive',
   'syllables',
   'goal',
   'new_letters',
@@ -89,6 +92,7 @@ export interface LessonOptions {
 
 const SMALL_GREEK = /^[α-ωάέήίόύώϊϋΐΰ]+$/;
 const ACCENTED = /[άέήίόύώΐΰ]/g;
+const GENITIVE = /^(του|της|των) [α-ωάέήίόύώϊϋΐΰ]{1,24}$/;
 const ID = /^[a-z][a-z0-9-]{0,39}$/;
 const LIMITS = { word: 24, goal: 200, line: 80, lines: 6, extraLetters: 4 } as const;
 
@@ -137,6 +141,9 @@ export function parseLessonRow(raw: unknown, options: LessonOptions): LessonResu
 
   const article = need('article');
   if (article && !(ARTICLES as readonly string[]).includes(article)) fail('article', 'unknown');
+
+  const genitive = cell('genitive');
+  if (genitive && !GENITIVE.test(genitive)) fail('genitive', 'not-greek');
 
   const syllables = list(need('syllables'), '-');
   if (word && syllables.length > 0) {
@@ -202,6 +209,7 @@ export function parseLessonRow(raw: unknown, options: LessonOptions): LessonResu
       order,
       word,
       article: article as Article,
+      genitive: genitive || null,
       syllables,
       letters: syllables.map((syllable) => [...syllable]),
       goal,

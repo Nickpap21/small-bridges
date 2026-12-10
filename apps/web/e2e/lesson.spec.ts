@@ -3,9 +3,9 @@ import { BOARDS, board, card, carry, goButton, kept, listen, open, said, touch, 
 import { expectAccessible, expectFingerSized, expectNoScore, expectStillAndPlain, lessonObjectDrawings, watch } from './support/rules';
 
 /**
- * The first half of the lesson «παπί», board by board: Αρχή, Βλέπω, Ακούω,
- * Λύνω (three steps and the word made), Γράφω. The stages after that have
- * no activities yet and are only walked across.
+ * The lesson «παπί» as a whole, and its first half board by board: Αρχή,
+ * Βλέπω, Ακούω, Λύνω (three steps and the word made), Γράφω. The boards of
+ * the second half are in lesson-second-half.spec.ts.
  */
 const bridge = (page: Page) => page.getByRole('list', { name: 'Η σειρά του μαθήματος' });
 const here = (page: Page) => bridge(page).locator('li[aria-current="step"]');
@@ -23,7 +23,7 @@ test.describe('every board of the lesson', () => {
     await open(page);
     const visited: string[] = [];
     const ducks = new Set<string>();
-    await walkTo(page, 'end', async (name) => {
+    const check = async (name: string) => {
       visited.push(name);
       for (const drawing of await lessonObjectDrawings(page)) ducks.add(drawing);
       await expectAccessible(page);
@@ -31,9 +31,25 @@ test.describe('every board of the lesson', () => {
       await expectNoScore(page);
       // The child's boards are made for a tablet; on a phone they are only shown scaled down.
       if (testInfo.project.name === 'tablet') await expectFingerSized(page);
+    };
+    await walkTo(page, 'end', async (name) => {
+      await check(name);
+      if (name !== 'choose') return;
+      // The walk goes on through the colouring page; the other two things to make are looked at from here.
+      for (const [choice, side] of [
+        ['Παζλ', 'puzzle'],
+        ['Τραγούδι', 'song'],
+      ] as const) {
+        await page.getByRole('button', { name: choice }).click();
+        await expect(board(page, side)).toBeVisible();
+        await check(side);
+        await page.getByRole('button', { name: 'Κάτι άλλο' }).click();
+        await expect(board(page, 'choose')).toBeVisible();
+      }
     });
-    expect(visited).toEqual(BOARDS);
-    // The lesson object is one and the same drawing on the bridge, in the picture and next to every exercise.
+    expect(visited).toEqual(BOARDS.flatMap((name) => (name === 'choose' ? ['choose', 'puzzle', 'song'] : [name])));
+    // The lesson object is one and the same drawing on the bridge, in the picture, next to every exercise,
+    // on every piece of the puzzle, on the colouring page and where it hides.
     expect(ducks.size).toBe(1);
     expect(seen.elsewhere).toEqual([]);
     expect(seen.problems).toEqual([]);

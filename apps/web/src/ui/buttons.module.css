@@ -41,6 +41,39 @@
   box-shadow: var(--shadow-card);
 }
 
+.play {
+  width: 84px;
+  height: 84px;
+  background: var(--green);
+  color: var(--white);
+  box-shadow: var(--shadow-green);
+}
+
+.playLarge {
+  width: 104px;
+  height: 104px;
+  background: var(--green);
+  color: var(--white);
+  box-shadow: var(--shadow-green);
+}
+
+.record {
+  width: 64px;
+  height: 64px;
+  background: var(--paper);
+  color: var(--terracotta-deep);
+  box-shadow: var(--shadow-card);
+}
+
+/* While it listens the microphone button is filled in. It does not blink or pulse. */
+.recording {
+  width: 64px;
+  height: 64px;
+  background: var(--terracotta);
+  color: var(--white);
+  box-shadow: var(--shadow-terracotta);
+}
+
 .roundWrap:active .round {
   transform: translateY(3px);
 }
@@ -49,13 +82,29 @@
   box-shadow: var(--shadow-terracotta-pressed);
 }
 
-.roundWrap:active .paper {
+.roundWrap:active .paper,
+.roundWrap:active .record {
   box-shadow: var(--shadow-card-pressed);
+}
+
+.roundWrap:active .play,
+.roundWrap:active .playLarge {
+  box-shadow: var(--shadow-green-pressed);
+}
+
+.roundWrap:active .recording {
+  box-shadow: var(--shadow-terracotta-pressed);
 }
 
 .caption {
   font-size: 18px;
   font-weight: 600;
+  text-align: left;
+}
+
+.captionLarge {
+  font-size: 20px;
+  font-weight: 700;
 }
 
 .pill {
@@ -95,6 +144,24 @@
   padding: 0 30px;
   border-radius: 18px;
   font-size: 24px;
+}
+
+.small {
+  height: 64px;
+  padding: 0 27px;
+  border-radius: 16px;
+  font-size: 20px;
+}
+
+.tiny {
+  height: 56px;
+  padding: 0 24px;
+  border-radius: 14px;
+  font-size: 18px;
+}
+
+.wide {
+  align-self: stretch;
 }
 
 .go {

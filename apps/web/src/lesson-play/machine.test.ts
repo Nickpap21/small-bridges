@@ -1,4 +1,4 @@
-import { STAGES, buildStageOrder, findChoices, listenPieces, trayTiles, type Arrangement, type ChildSettings, type Stage, type Utterance, type WritingMode } from '@small-bridges/domain';
+import { BACKGROUND, STAGES, buildStageOrder, findChoices, listenPieces, readLines, trayPieces, trayTiles, type Arrangement, type ChildSettings, type Stage, type Utterance, type WritingMode } from '@small-bridges/domain';
 import { describe, expect, it } from 'vitest';
 import { createActor, type Actor } from 'xstate';
 import { buildBundledPackage, defaultChild } from '../content/bundled';
@@ -49,6 +49,16 @@ function finish(lesson: Lesson, stage: Stage) {
         return now.cards;
       });
   }
+  if (stage === 'make') {
+    actor.send({ type: 'PICK', activity: 'colouring' });
+    actor.send({ type: 'PAINT', region: BACKGROUND });
+  }
+  if (stage === 'read') {
+    actor.send({ type: 'PAGE_HEARD' });
+    actor.send({ type: 'NEXT' });
+    readLines(pkg.lesson).forEach((_, line) => actor.send({ type: 'LINE_READ', line }));
+  }
+  if (stage === 'play') actor.send({ type: 'TOUCH', word: pkg.lesson.word });
 }
 
 function walkTo(lesson: Lesson, stage: Stage | 'end') {
@@ -283,6 +293,155 @@ describe('Γράφω', () => {
       expect(lesson.at()).toBe('make');
     });
   }
+});
+
+describe('Φτιάχνω', () => {
+  it('waits for the child to choose, and remembers what they chose', () => {
+    const lesson = lessonFor();
+    walkTo(lesson, 'make');
+    expect(lesson.at()).toBe('make');
+    expect(lesson.progress().make.choice).toBeNull();
+    lesson.actor.send({ type: 'NEXT' });
+    expect(lesson.at()).toBe('make');
+
+    lesson.actor.send({ type: 'PICK', activity: 'puzzle' });
+    expect(lesson.progress().make.choice).toBe('puzzle');
+    lesson.actor.send({ type: 'GO_TO', stage: 'see' });
+    // See, Listen, Solve (at «the word is made») and Write are finished already: four steps forward.
+    for (let step = 0; step < 4; step++) lesson.actor.send({ type: 'NEXT' });
+    expect(lesson.at()).toBe('make');
+    expect(lesson.progress().make.choice).toBe('puzzle');
+  });
+
+  it('colours with the pot in hand; «Σβήσε» wipes the page; one touch of colour is enough to walk on', () => {
+    const lesson = lessonFor();
+    walkTo(lesson, 'make');
+    lesson.actor.send({ type: 'PICK', activity: 'colouring' });
+    lesson.actor.send({ type: 'POT', colour: 'blue' });
+    lesson.actor.send({ type: 'PAINT', region: '1-0' });
+    expect(lesson.progress().make.colouring).toEqual({ pot: 'blue', fills: { '1-0': 'blue' } });
+    lesson.actor.send({ type: 'WIPE' });
+    expect(lesson.progress().make.colouring).toEqual({ pot: 'blue', fills: {} });
+    lesson.actor.send({ type: 'NEXT' });
+    expect(lesson.at()).toBe('make');
+    lesson.actor.send({ type: 'PAINT', region: BACKGROUND });
+    lesson.actor.send({ type: 'NEXT' });
+    expect(lesson.at()).toEqual({ read: 'listen' });
+  });
+
+  it('puts the puzzle together piece by piece and says the word at the last one', () => {
+    const lesson = lessonFor();
+    walkTo(lesson, 'make');
+    lesson.actor.send({ type: 'PICK', activity: 'puzzle' });
+    lesson.said.length = 0;
+    const [first, second] = trayPieces(lesson.progress().make.puzzle) as [number, number];
+    lesson.actor.send({ type: 'FIT', piece: first, slot: second });
+    expect(lesson.progress().make.puzzle).toMatchObject({ placed: [], sunk: [first] });
+    for (const piece of trayPieces(lesson.progress().make.puzzle)) lesson.actor.send({ type: 'FIT', piece });
+    expect(lesson.progress().make.puzzle.placed).toHaveLength(6);
+    expect(lesson.said).toEqual([[{ kind: 'word', text: 'παπί' }]]);
+    lesson.actor.send({ type: 'NEXT' });
+    expect(lesson.at()).toEqual({ read: 'listen' });
+  });
+
+  it('is finished by the song once it has been heard to the end', () => {
+    const lesson = lessonFor();
+    walkTo(lesson, 'make');
+    lesson.actor.send({ type: 'PICK', activity: 'song' });
+    lesson.actor.send({ type: 'NEXT' });
+    expect(lesson.at()).toBe('make');
+    lesson.actor.send({ type: 'SUNG' });
+    expect(lesson.progress().make.song.heard).toBe(true);
+    lesson.actor.send({ type: 'NEXT' });
+    expect(lesson.at()).toEqual({ read: 'listen' });
+  });
+
+  it('lets the child choose something else and keeps what they had made', () => {
+    const lesson = lessonFor();
+    walkTo(lesson, 'make');
+    lesson.actor.send({ type: 'PICK', activity: 'colouring' });
+    lesson.actor.send({ type: 'PAINT', region: '0-0' });
+    lesson.actor.send({ type: 'OTHER' });
+    expect(lesson.progress().make.choice).toBeNull();
+    lesson.actor.send({ type: 'PICK', activity: 'song' });
+    expect(lesson.progress().make.colouring.fills).toEqual({ '0-0': 'yellow' });
+  });
+
+  it('ignores what belongs to an activity the child is not doing', () => {
+    const lesson = lessonFor();
+    walkTo(lesson, 'make');
+    const choosing = lesson.progress();
+    lesson.actor.send({ type: 'PAINT', region: BACKGROUND });
+    lesson.actor.send({ type: 'FIT', piece: 0 });
+    lesson.actor.send({ type: 'SUNG' });
+    lesson.actor.send({ type: 'WIPE' });
+    expect(lesson.progress()).toBe(choosing);
+    lesson.actor.send({ type: 'PICK', activity: 'song' });
+    const singing = lesson.progress();
+    lesson.actor.send({ type: 'PAINT', region: BACKGROUND });
+    lesson.actor.send({ type: 'FIT', piece: 0 });
+    lesson.actor.send({ type: 'POT', colour: 'blue' });
+    expect(lesson.progress()).toBe(singing);
+  });
+});
+
+describe('Διαβάζω', () => {
+  it('first listens, then reads in turns, and walks on when every line has been read', () => {
+    const lesson = lessonFor();
+    walkTo(lesson, 'read');
+    expect(lesson.at()).toEqual({ read: 'listen' });
+    lesson.actor.send({ type: 'NEXT' });
+    lesson.actor.send({ type: 'LINE_READ', line: 0 });
+    expect(lesson.at()).toEqual({ read: 'listen' });
+    expect(lesson.progress().read).toEqual({ heard: false, lines: [false, false] });
+
+    lesson.actor.send({ type: 'PAGE_HEARD' });
+    lesson.actor.send({ type: 'NEXT' });
+    expect(lesson.at()).toEqual({ read: 'together' });
+    lesson.actor.send({ type: 'LINE_READ', line: 1 });
+    expect(lesson.progress().read.lines).toEqual([false, false]);
+    lesson.actor.send({ type: 'LINE_READ', line: 0 });
+    lesson.actor.send({ type: 'NEXT' });
+    expect(lesson.at()).toEqual({ read: 'together' });
+    lesson.actor.send({ type: 'LINE_READ', line: 1 });
+    lesson.actor.send({ type: 'NEXT' });
+    expect(lesson.at()).toBe('play');
+  });
+
+  it('comes back to reading in turns once the page has been heard', () => {
+    const lesson = lessonFor();
+    walkTo(lesson, 'read');
+    lesson.actor.send({ type: 'PAGE_HEARD' });
+    lesson.actor.send({ type: 'GO_TO', stage: 'make' });
+    lesson.actor.send({ type: 'NEXT' });
+    expect(lesson.at()).toEqual({ read: 'together' });
+  });
+});
+
+describe('Παίζω and Δείχνω', () => {
+  it('lifts the things that are touched and is finished when the lesson object is found', () => {
+    const lesson = lessonFor();
+    walkTo(lesson, 'play');
+    lesson.said.length = 0;
+    lesson.actor.send({ type: 'TOUCH', word: 'σύννεφο' });
+    expect(lesson.progress().play).toEqual({ lifted: 'σύννεφο', found: false });
+    expect(lesson.progress().see.last).toBe('παπί');
+    lesson.actor.send({ type: 'NEXT' });
+    expect(lesson.at()).toBe('play');
+    lesson.actor.send({ type: 'TOUCH', word: 'παπί' });
+    expect(lesson.progress().play).toEqual({ lifted: null, found: true });
+    expect(lesson.said).toEqual([[{ kind: 'word', text: 'σύννεφο' }], [{ kind: 'word', text: 'παπί' }]]);
+    lesson.actor.send({ type: 'NEXT' });
+    expect(lesson.at()).toBe('show');
+  });
+
+  it('leaves «Δείχνω» when the child says they have shown it', () => {
+    const lesson = lessonFor();
+    walkTo(lesson, 'show');
+    expect(lesson.at()).toBe('show');
+    lesson.actor.send({ type: 'NEXT' });
+    expect(lesson.at()).toBe('end');
+  });
 });
 
 describe('walking back', () => {

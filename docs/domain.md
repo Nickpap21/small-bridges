@@ -57,7 +57,7 @@ Glossary and module boundaries for Μικρές Γέφυρες. Code is English;
 | Sound level | ήχος | `off` (χωρίς), `low` (χαμηλά), `normal` (κανονικά). Per child. |
 | Motion level | κίνηση | `still` (ακίνητα), `calm` (ήρεμα), `normal` (κανονικά). Per child. |
 | Voice clip | η φωνή σου | A guardian's recording of one letter sound, syllable or word. Where it exists the child hears it instead of the device voice. |
-| Reading recording | ηχογράφηση | A recording made during "reading in turns" or while presenting. Belongs to the run. |
+| Reading recording | ηχογράφηση | A recording the family makes during "reading in turns". One per lesson, kept on the tablet, deleted after thirty days or by the parent (ADR 0012). |
 
 ### The eight stages
 
@@ -69,7 +69,7 @@ Glossary and module boundaries for Μικρές Γέφυρες. Code is English;
 | 4 | `write` | Γράφω | Write the word in the child's writing mode. | — |
 | 5 | `make` | Φτιάχνω | The child chooses: colouring, puzzle or song. | choose, do |
 | 6 | `read` | Διαβάζω | The school book page: listen, then read in turns with recording. | 2 |
-| 7 | `play` | Παίζω | Hide-and-seek on the picture. (Proposal, not yet confirmed.) | — |
+| 7 | `play` | Παίζω | Hide-and-seek on the picture: the lesson object hides where the app works out it can be found. | — |
 | 8 | `show` | Δείχνω | The picture as a small stage; the child presents; then a clear end. | — |
 
 Before the first plank there is a start screen (Αρχή); after the last an end screen (Τέλος) with one action: close.

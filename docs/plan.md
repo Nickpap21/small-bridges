@@ -1,6 +1,6 @@
 # Plan
 
-Status: **Milestone 0 merged; Milestone 1a built**, waiting for review. The open questions at the end were answered with "the defaults are fine" on 2026-12-09, so each one now stands as its stated default.
+Status: **Milestone 0 merged; Milestones 1a and 1b built**, each waiting for review. The open questions at the end were answered with "the defaults are fine" on 2026-12-09, so each one now stands as its stated default.
 
 ## Where things stand
 
@@ -93,7 +93,7 @@ The suggested list is kept, with three changes: Milestone 1 is split in two beca
 - Lesson machine (XState) with tests for every path, including leaving and resuming mid-lesson.
 - Speaker port with the device voice; sound level respected. Drag-or-tap for every card interaction, as in the prototype.
 - Installable PWA; the package is seeded on first load and cached.
-- **Built.** What had to be decided along the way is in ADR 0011. The four later stages are planks that can be crossed, with nothing on them yet. Single letters stay silent until recorded clips exist (Milestone 4). The curriculum table is JSON; the CSV and its Greek checker come with Milestone 2.
+- **Built.** What had to be decided along the way is in ADR 0011. Single letters stay silent until recorded clips exist (Milestone 4). The curriculum table is JSON; the CSV and its Greek checker come with Milestone 2.
 
 ### 1b · παπί, second half
 **You can open:** the whole lesson end to end: Φτιάχνω (choose; colouring; puzzle; song) → Διαβάζω ("open page 10–11 of your book", listen, read in turns with recording kept on the device) → Παίζω → Δείχνω → Τέλος.
@@ -101,6 +101,7 @@ The suggested list is kept, with three changes: Milestone 1 is split in two beca
 - Colouring and puzzle are generated from the scene data, so they match the picture by construction.
 - Recording through a Recorder port; recordings stay on the device in this milestone.
 - End-to-end offline test of the full lesson.
+- **Built.** What had to be decided along the way is in ADR 0012. The chant uses the device voice until recorded clips exist (Milestone 4). The grown-up in «Διαβάζουμε μαζί» is «Η μαμά» until the family has accounts (Milestone 2). The photographed book page is not built; it comes with the parent's side, behind its flag. Nothing is written into the parent's notebook after the lesson yet (Milestone 5).
 
 ### 2 · Family
 **You can open:** on a phone, sign in, set up the child (G07), see the lesson list (G02), prepare a lesson with a saved interest, and send it to a paired tablet (G06); on the tablet, receive and play it offline.

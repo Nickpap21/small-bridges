@@ -12,6 +12,7 @@ const row: LessonRow = {
   order: '1',
   word: 'παπί',
   article: 'το',
+  genitive: 'του παπιού',
   syllables: 'πα-πί',
   goal: 'Διαβάζω «πα» και «πί». Τα ενώνω και γράφω «παπί».',
   new_letters: 'π α ι',
@@ -48,7 +49,7 @@ const rawDraft = {
 };
 
 const child: ChildSettings = {
-  name: { nominative: 'Γιάννης', vocative: 'Γιάννη', genitive: 'Γιάννη' },
+  name: { article: 'ο', nominative: 'Γιάννης', vocative: 'Γιάννη', genitive: 'Γιάννη' },
   token: 'triangle',
   writingMode: 'trace',
   stageOrder: ['see', 'listen', 'solve', 'write', 'make', 'read', 'play', 'show'],
@@ -140,7 +141,14 @@ describe('approval', () => {
 describe('a lesson package', () => {
   const draft = draftFrom();
   const approval = approveDraft(draft, 'guardian', '2026-12-10T08:00:00Z');
-  const parts = { row, object: duck, draft, approval, child };
+  const parts = { row, book: 'Γλώσσα Α΄', object: duck, draft, approval, child };
+
+  it('carries the title of the school book, and drops a title that is not plain words', () => {
+    const titled = buildLessonPackage(parts);
+    expect(titled.ok && titled.package.book).toBe('Γλώσσα Α΄');
+    const odd = buildLessonPackage({ ...parts, book: '<img src=x>' });
+    expect(odd.ok && odd.package.book).toBe('');
+  });
 
   it('is built from a lesson, its object, an approved draft and the child’s settings', () => {
     const result = buildLessonPackage(parts);
