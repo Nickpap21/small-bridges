@@ -72,6 +72,16 @@ jobs:
           cookie=$(curl --fail --silent --show-error --include -X POST "$api/auth/session" -H 'content-type: application/json' -d "{\"email\":\"ci@example.org\",\"code\":\"$code\"}" | grep -i '^set-cookie:' | sed -E 's/^[^:]+: ([^;]+);.*/\1/' | tr -d '\r')
           test -n "$cookie"
           curl --fail --silent --show-error "$api/family" -H "Cookie: $cookie" | grep '"preparations":\[\]'
+          # A picture in the guardian's own words, from the stand-in that reaches nobody (AI_PROVIDER=fake in .env.example).
+          # It comes back unapproved, counts against the day's pictures, and the family then holds it.
+          curl --fail --silent --show-error "$api/family/ai" -H "Cookie: $cookie" | grep '"service":"fake"' | grep '"left":20'
+          curl --fail --silent --show-error -X POST "$api/family/preparations/papi/generation" -H "Cookie: $cookie" -H 'content-type: application/json' -d '{"interest":"τα τρένα"}' | grep '"approval":null' | grep '"left":19'
+          curl --fail --silent --show-error "$api/family" -H "Cookie: $cookie" | grep '"lessonId":"papi"'
+          # A family's own key goes in and only its last four characters come out, here or in the export.
+          curl --fail --silent --show-error -X PUT "$api/family/ai/key" -H "Cookie: $cookie" -H 'content-type: application/json' -d '{"provider":"openai","key":"sk-ci-0123456789abcdefghijklmnop"}' | grep '"ending":"mnop"'
+          kept=$(curl --fail --silent --show-error "$api/family/export" -H "Cookie: $cookie")
+          echo "$kept" | grep --quiet '"ending":"mnop"'
+          if echo "$kept" | grep --quiet 'sk-ci-0123456789'; then echo 'the export holds the key'; exit 1; fi
           # Deleting the family takes the account with it.
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' -X DELETE "$api/family" -H "Cookie: $cookie")" = 204
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$api/family" -H "Cookie: $cookie")" = 401
