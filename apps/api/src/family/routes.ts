@@ -1,24 +1,33 @@
 import {
+  GENERATION_WINDOW_HOURS,
   PAIRING_TRY_MINUTES,
   SEND_WINDOW_MINUTES,
   SESSION_DAYS,
   approvePreparation,
   buildLessonPackage,
+  draftFromGeneration,
+  generationRequest,
+  generationsLeft,
   issueCode,
   judgeCode,
+  keyEnding,
   maySendCode,
   mayTryPairing,
   pairingState,
+  prepare,
   readCode,
   readEmail,
+  readKeyProvider,
   readLessonPackage,
   readPreparation,
+  readProviderKey,
   sanitizeChildSettings,
   sanitizeInterest,
   sessionState,
   startPairing,
   startSession,
   type ChildSettings,
+  type KeyProvider,
   type LessonPackage,
   type Preparation,
 } from '@small-bridges/domain';
@@ -27,12 +36,30 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { createMiddleware } from 'hono/factory';
 import { draftCheck, type Library } from '../curriculum/library';
 import type { Db } from '../db/client';
+import type { Generator } from '../generation/generator';
+import type { Vault } from '../generation/vault';
 import type { Mailer } from '../mailer';
 import type { Secrets } from '../secrets';
 import { familyStore, type SignedIn, type StoredDevice } from './store';
 
+/** What making pictures with an AI model needs (ADR 0016). */
+export interface PicturesDeps {
+  /** The generator on the owner's key, or null when the owner has set none up. */
+  owner: Generator | null;
+  /** A generator on a family's own key. */
+  withKey(provider: KeyProvider, key: string): Generator;
+  /** The providers a family may bring a key for. */
+  providers: readonly KeyProvider[];
+  vault: Vault;
+  /** Pictures one family may ask for in a day on the owner's key. */
+  dailyCap: number;
+  /** Pictures all families together may ask for in a day on the owner's key. */
+  dailyCeiling: number;
+}
+
 export interface FamilyDeps {
   db: Db;
+  pictures: PicturesDeps;
   mailer: Mailer;
   secrets: Secrets;
   library: Library;
@@ -43,6 +70,7 @@ export interface FamilyDeps {
 }
 
 const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** Tablets that may be waiting for their code at once. Beyond this, a new one is asked to try again later. */
 const PAIRINGS_AT_ONCE = 200;
@@ -54,7 +82,7 @@ type Env = { Variables: { who: SignedIn; device: StoredDevice } };
  * Every rule is the domain's; this file reads requests, asks the domain,
  * and writes what it decided.
  */
-export function familyRoutes({ db, mailer, secrets, library, now, secureCookies }: FamilyDeps) {
+export function familyRoutes({ db, mailer, secrets, library, now, secureCookies, pictures }: FamilyDeps) {
   const store = familyStore(db);
   const app = new Hono<Env>();
   const cookie = secureCookies ? '__Host-sb' : 'sb';
@@ -242,6 +270,105 @@ export function familyRoutes({ db, mailer, secrets, library, now, secureCookies 
     return c.json({ packageId: sealed.package.id, lessonId: sealed.package.lesson.id });
   });
 
+  // Pictures made by an AI model (ADR 0016)
+
+  /** Families a picture is being made for right now. One at a time each: a second tap does not pay for a second picture. */
+  const making = new Set<string>();
+  const dayBefore = (at: number) => at - GENERATION_WINDOW_HOURS * HOUR;
+
+  /** The family's own key as the guardian may see it: whose it is and how it ends. */
+  async function ownKey(familyId: string) {
+    const kept = await store.aiKey(familyId);
+    const provider = readKeyProvider(kept?.provider);
+    return kept && provider ? { provider, ending: kept.ending, sealed: kept.sealed } : null;
+  }
+
+  app.get('/family/ai', guardian, async (c) => {
+    const { familyId } = c.var.who;
+    const own = await ownKey(familyId);
+    const shown = { ownKey: own && { provider: own.provider, ending: own.ending }, providers: pictures.providers };
+    // With its own key a family has no allowance to count; with no key anywhere there is nothing to allow.
+    if (own || !pictures.owner) return c.json({ ready: own !== null, ...shown, cap: null, left: null, nextAt: null });
+    const at = now();
+    const allowance = generationsLeft(await store.generationsSince(familyId, dayBefore(at)), at, pictures.dailyCap);
+    return c.json({ ready: true, ...shown, cap: pictures.dailyCap, ...allowance });
+  });
+
+  app.put('/family/ai/key', guardian, async (c) => {
+    const sent = await body(c);
+    const provider = readKeyProvider(sent.provider);
+    if (!provider || !pictures.providers.includes(provider)) return c.json({ error: 'bad-provider' }, 400);
+    const key = readProviderKey(sent.key);
+    if (!key) return c.json({ error: 'bad-key' }, 400);
+    const { familyId } = c.var.who;
+    const ending = keyEnding(key);
+    await store.keepAiKey(familyId, provider, pictures.vault.seal(familyId, key), ending);
+    // The key goes in and never comes out: only whose it is and how it ends.
+    return c.json({ ownKey: { provider, ending } });
+  });
+
+  app.delete('/family/ai/key', guardian, async (c) => {
+    await store.forgetAiKey(c.var.who.familyId);
+    return c.body(null, 204);
+  });
+
+  app.post('/family/preparations/:lessonId/generation', guardian, async (c) => {
+    const lesson = library.find(c.req.param('lessonId'));
+    if (!lesson) return c.json({ error: 'no-such-lesson' }, 404);
+    // Only the word, the interest and the colour names go to a model. The child and the family are not in the request at all.
+    const request = generationRequest(lesson.lesson, lesson.object, (await body(c)).interest);
+    if (!request) return c.json({ error: 'bad-interest' }, 400);
+    const { familyId } = c.var.who;
+    if (making.has(familyId)) return c.json({ error: 'in-progress' }, 409);
+    making.add(familyId);
+    try {
+      const at = now();
+      const own = await ownKey(familyId);
+      let generator: Generator;
+      let counted: string | null = null;
+      let left: number | null = null;
+      if (own) {
+        const key = pictures.vault.open(familyId, own.sealed);
+        if (!key) return c.json({ error: 'own-key' }, 409);
+        generator = pictures.withKey(own.provider, key);
+      } else {
+        if (!pictures.owner) return c.json({ error: 'not-set-up' }, 503);
+        const allowance = generationsLeft(await store.generationsSince(familyId, dayBefore(at)), at, pictures.dailyCap);
+        if (allowance.left === 0) return c.json({ error: 'allowance', nextAt: allowance.nextAt }, 429);
+        if ((await store.generationsByAll(dayBefore(at))) >= pictures.dailyCeiling) return c.json({ error: 'full' }, 503);
+        counted = await store.countGeneration(familyId, at, dayBefore(at));
+        left = allowance.left - 1;
+        generator = pictures.owner;
+      }
+
+      const stopped = c.req.raw.signal;
+      const answer = await generator.generate(request, stopped);
+      if (!answer.ok) {
+        const { why } = answer;
+        // What the provider never made is not taken from the family's allowance.
+        if (counted && (why === 'key' || why === 'busy' || why === 'unavailable')) await store.uncountGeneration(counted);
+        if (why === 'refused') return c.json({ error: 'declined' }, 422);
+        if (why === 'unreadable') return c.json({ error: 'unreadable' }, 502);
+        if (why === 'stopped') return c.json({ error: 'stopped' }, 408);
+        if (why === 'key' && own) return c.json({ error: 'own-key' }, 409);
+        if (why === 'key') console.error('the owner’s provider key was not accepted');
+        return c.json({ error: 'unavailable' }, 503);
+      }
+
+      // The answer is a model's text. It becomes a picture only if the domain accepts all of it.
+      const result = draftFromGeneration(answer.output, draftCheck(lesson), request.interest);
+      if (!result.ok) return result.problem === 'declined' ? c.json({ error: 'declined' }, 422) : c.json({ error: 'unreadable' }, 502);
+      if (stopped.aborted) return c.json({ error: 'stopped' }, 408);
+
+      // Nobody has approved it: `prepare` starts it without an approval, whatever stood there before.
+      const preparation = prepare(result.draft);
+      await store.keepGenerated(familyId, lesson.lesson.id, preparation, request.interest);
+      return c.json({ preparation, left });
+    } finally {
+      making.delete(familyId);
+    }
+  });
+
   // Tablets, from the guardian's side
 
   app.post('/family/devices', guardian, async (c) => {
@@ -267,6 +394,7 @@ export function familyRoutes({ db, mailer, secrets, library, now, secureCookies 
     const { familyId } = c.var.who;
     const { sent, ...rest } = await work(familyId);
     const devices = await store.devices(familyId);
+    const own = await ownKey(familyId);
     c.header('Content-Disposition', 'attachment; filename="mikres-gefyres.json"');
     return c.json({
       exportedAt: new Date(now()).toISOString(),
@@ -274,6 +402,10 @@ export function familyRoutes({ db, mailer, secrets, library, now, secureCookies 
       ...rest,
       sent,
       tablets: devices.map((device) => ({ pairedAt: new Date(device.pairedAt).toISOString() })),
+      pictures: {
+        ownKey: own && { provider: own.provider, ending: own.ending },
+        askedAt: (await store.generationsSince(familyId, dayBefore(now()))).sort((a, b) => a - b).map((at) => new Date(at).toISOString()),
+      },
     });
   });
 

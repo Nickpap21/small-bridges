@@ -6,6 +6,8 @@ import pg from 'pg';
 import { createApp } from './app';
 import { loadLibrary } from './curriculum/library';
 import * as schema from './db/schema';
+import { picturesFrom } from './generation/setup';
+import { createVault } from './generation/vault';
 import { consoleMailer, smtpMailer, type Mailer } from './mailer';
 import { SECRET_KEY_LENGTH, createSecrets } from './secrets';
 
@@ -35,6 +37,18 @@ const mailer = chooseMailer();
 const secureCookies = process.env.INSECURE_COOKIES !== '1';
 if (!secureCookies) console.warn('INSECURE_COOKIES=1: session cookies are sent without TLS. Never use this where families sign in.');
 
+/** How pictures are made here. A setting that is wrong stops the server; it does not start half set up. */
+function choosePictures() {
+  try {
+    return picturesFrom(process.env, createVault(secretKey));
+  } catch (error) {
+    return refuse(error instanceof Error ? error.message : 'the AI settings are wrong');
+  }
+}
+const pictures = choosePictures();
+if (process.env.AI_PROVIDER === 'fake') console.warn('AI_PROVIDER=fake: pictures come from the built-in stand-in, not from a model.');
+if (!pictures.owner) console.log('AI_PROVIDER is not set: pictures are made only with a family’s own key.');
+
 const pool = new pg.Pool({ connectionString: databaseUrl, max: 5, connectionTimeoutMillis: 2000 });
 pool.on('error', (error) => console.error('database connection lost:', error.message));
 const db = drizzle(pool, { schema });
@@ -48,7 +62,7 @@ const app = createApp({
       throw error;
     }
   },
-  family: { db, mailer, secrets: createSecrets(secretKey), library: loadLibrary(process.env.CONTENT_DIR ?? '../../content'), now: Date.now, secureCookies },
+  family: { db, mailer, secrets: createSecrets(secretKey), library: loadLibrary(process.env.CONTENT_DIR ?? '../../content'), now: Date.now, secureCookies, pictures },
 });
 
 // The tables are brought up to this version of the server before it answers anyone.

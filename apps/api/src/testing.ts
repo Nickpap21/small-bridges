@@ -2,6 +2,9 @@ import { join } from 'node:path';
 import { createApp } from './app';
 import { loadLibrary } from './curriculum/library';
 import { testDb } from './db/testing';
+import type { PicturesDeps } from './family/routes';
+import { fakeGenerator } from './generation/fake';
+import { createVault } from './generation/vault';
 import { memoryMailer } from './mailer';
 import { createSecrets } from './secrets';
 
@@ -13,19 +16,29 @@ const CONTENT = join(import.meta.dirname, '../../../content');
  * can move. `as` gives a visitor who keeps cookies between requests, the
  * way a browser does.
  */
-export async function testServer() {
+export async function testServer(pictures: Partial<PicturesDeps> = {}) {
   const db = await testDb();
   const mailer = memoryMailer();
   const clock = { now: Date.UTC(2026, 11, 10, 9, 0) };
+  const key = 'a key for tests, thirty-two characters long';
+  const fake = fakeGenerator();
   const app = createApp({
     checkDatabase: () => Promise.resolve(),
-    family: { db, mailer, secrets: createSecrets('a key for tests, thirty-two characters long'), library: loadLibrary(CONTENT), now: () => clock.now, secureCookies: true },
+    family: {
+      db,
+      mailer,
+      secrets: createSecrets(key),
+      library: loadLibrary(CONTENT),
+      now: () => clock.now,
+      secureCookies: true,
+      pictures: { owner: fake, withKey: () => fake, providers: ['anthropic', 'openai', 'google'], vault: createVault(key), dailyCap: 20, dailyCeiling: 500, ...pictures },
+    },
   });
 
   function visitor() {
     let cookie: string | undefined;
     let bearer: string | undefined;
-    const call = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
+    const call = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}, signal?: AbortSignal) => {
       const response = await app.request(path, {
         method,
         headers: {
@@ -35,6 +48,7 @@ export async function testServer() {
           ...headers,
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(signal ? { signal } : {}),
       });
       const set = response.headers.get('set-cookie');
       if (set) cookie = /=;|Max-Age=0/.test(set) ? undefined : set.split(';')[0];
