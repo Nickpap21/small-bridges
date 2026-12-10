@@ -2,7 +2,7 @@ import { parseLessonRow, type CurriculumLesson, type LessonRow } from '../curric
 import { sanitizeLessonObject, type LessonObject } from '../curriculum/lesson-object';
 import { isRecord } from '../curriculum/shapes';
 import { sanitizeChildSettings, type ChildSettings } from '../family/child';
-import { isApproved, parseDraft, type Approval, type Draft } from './draft';
+import { isApproved, parseDraft, readApproval, type Approval, type Draft } from './draft';
 import { contentHash } from './hash';
 
 /**
@@ -76,15 +76,15 @@ export function readLessonPackage(raw: unknown): LessonPackage | null {
   const object = sanitizeLessonObject(raw.object);
   if (!object.ok) return null;
   const lesson = parseLessonRow(raw.row, { objectIds: [object.object.id] });
-  if (!lesson.ok || !isRecord(raw.draft) || !isRecord(raw.approval)) return null;
+  if (!lesson.ok || !isRecord(raw.draft)) return null;
 
   const stored = raw.draft;
   const draft = parseDraft({ ...stored, lesson: stored.lessonId }, { lessonId: lesson.lesson.id, word: lesson.lesson.word, object: object.object });
   const child = sanitizeChildSettings(raw.child);
-  const { draftHash, by, at } = raw.approval;
-  if (!draft.ok || !child || typeof draftHash !== 'string' || (by !== 'guardian' && by !== 'editor') || typeof at !== 'string') return null;
+  const approval = readApproval(raw.approval);
+  if (!draft.ok || !child || !approval) return null;
 
   const row = Object.fromEntries(Object.entries(raw.row as Record<string, unknown>).filter(([, value]) => typeof value === 'string')) as LessonRow;
-  const built = buildLessonPackage({ row, book: bookTitle(raw.book), object: object.object, draft: draft.draft, approval: { draftHash, by, at }, child });
+  const built = buildLessonPackage({ row, book: bookTitle(raw.book), object: object.object, draft: draft.draft, approval, child });
   return built.ok && built.package.id === raw.id ? built.package : null;
 }

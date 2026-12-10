@@ -6,10 +6,12 @@ export * from './curriculum/palette';
 export * from './curriculum/shapes';
 export * from './curriculum/stages';
 export * from './family/child';
+export * from './family/interest';
 
 export * from './lesson-preparation/draft';
 export * from './lesson-preparation/hash';
 export * from './lesson-preparation/package';
+export * from './lesson-preparation/preparation';
 export * from './lesson-preparation/scene';
 export * from './lesson-play/arrange';
 export * from './lesson-play/bridge';
