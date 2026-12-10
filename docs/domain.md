@@ -42,6 +42,9 @@ Glossary and module boundaries for Μικρές Γέφυρες. Code is English;
 | Sentence | η πρόταση | One short sentence under the picture. Must contain the target word exactly. |
 | Caption | — | The line the child presents in the last stage ("Σήμερα στη λίμνη: βροχή και ένα παπί!") with a short tag (ΚΑΙΡΟΣ). |
 | Draft | — | Scene + sentence + caption proposed for a lesson and an interest, by AI or by hand. Untrusted until validated; invisible to the child until approved. |
+| Generation | εικόνα από δικά σου λόγια | One request to a model for a draft about an interest in the guardian's own words. The answer is untrusted text: it becomes a draft only if every part of it passes the domain's rules, and it is never approved by arriving. |
+| Allowance | — | How many generations a family may ask for in any twenty-four hours on the owner's key. Does not apply to the family's own key. |
+| Own key | δικό σου κλειδί | A provider key a family brings instead of using the owner's. Encrypted on the server, used only there, and never shown again beyond whose it is and its last four characters. |
 | Approval | το εγκρίνω | A guardian's explicit decision on one exact draft. Any edit clears it. |
 | Preparation | — | A lesson being made ready for one child: the draft that was proposed and, once given, the guardian's approval. What the guardian's pages work on. The guardian may reword the sentence and the caption; the picture, the tag and the lesson's word are not theirs to change. |
 | Lesson package | — | The immutable, self-contained bundle sent to the tablet: lesson, approved draft, child settings snapshot, voice clips, book-page choice. Everything a run needs offline. |

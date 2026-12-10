@@ -1,6 +1,6 @@
 # 0005 · AI behind one port; output is untrusted; approval is a domain rule
 
-**Status:** Accepted (2026-12-09). Provider default and data location are open (plan, question 12).
+**Status:** Accepted (2026-12-09). Provider default and data location are open (plan, question 12). Built in Milestone 3; ADR 0016 refines the port's signature and records what building it decided.
 
 ## Context
 

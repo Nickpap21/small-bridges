@@ -1,6 +1,6 @@
 # Plan
 
-Status: **Milestone 0 merged; Milestones 1a, 1b, 2a and 2b built**, each waiting for review. The open questions at the end were answered with "the defaults are fine" on 2026-12-09, so each one now stands as its stated default.
+Status: **Milestone 0 merged; Milestones 1a, 1b, 2a, 2b, 2c and 3 built**, each waiting for review. The open questions at the end were answered with "the defaults are fine" on 2026-12-09, so each one now stands as its stated default.
 
 ## Where things stand
 
@@ -131,6 +131,7 @@ The suggested list is kept, with three changes: Milestone 1 is split in two beca
 - `LessonGenerator` port with adapters for Anthropic, OpenAI, Google and OpenAI-compatible endpoints through the AI SDK; a deterministic fake for CI and previews.
 - Validation, limits, and the approval invariant end to end. In-progress, refusal and failure states.
 - Owner key with a per-family usage cap; advanced setting for the family's own key, encrypted at rest and never returned.
+- **Built.** What had to be decided is in ADR 0016. A guardian writes what the child loves, gets a picture with its sentence and caption to look at, changes the words, asks for another version, approves and sends. A picture is taken whole or refused; it arrives unapproved on the server and on the device. Twenty pictures a day for a family on the owner's key, or the family's own key, encrypted and never shown again. **Not verified:** no provider key was available, so no real model was ever asked. The four providers are tested against answers written by hand in each one's published format, and everything a person can open runs on a stand-in that draws the same hill, tree, house and sun. The first run with a real key needs watching. **For the owner to decide:** which provider, and where it runs. Anthropic's own API has no EU-only inference (question 12 assumed it might); the choices are in ADR 0016, decision 16. Pictures in the guardian's own words need the family's account.
 
 ### 4 · Voice and worksheet
 **You can open:** record your voice for each letter, syllable and word (G08) and hear it on the tablet; print the A4 worksheet.
