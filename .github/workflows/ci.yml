@@ -58,6 +58,23 @@ jobs:
           curl --fail --silent --show-error http://localhost:8080/ | grep 'lang="el"'
           curl --fail --silent --show-error http://localhost:8080/gonios/paidi | grep 'lang="el"'
           curl --fail --silent --head http://localhost:8080/ | grep -i "content-security-policy: default-src 'self'"
+      - name: A guardian signs in with the code that arrives by mail, and can leave again
+        run: |
+          api=http://localhost:8080/api
+          curl --fail --silent --show-error -X POST "$api/auth/code" -H 'content-type: application/json' -d '{"email":"ci@example.org"}'
+          # The mail goes to the catcher beside the API; nothing leaves the machine.
+          for attempt in 1 2 3 4 5; do
+            code=$(curl --silent http://localhost:8025/api/v1/message/latest | grep -oE '"Subject":"[^"]*' | grep -oE '[0-9]{6}' || true)
+            [ -n "$code" ] && break
+            sleep 1
+          done
+          test -n "$code"
+          cookie=$(curl --fail --silent --show-error --include -X POST "$api/auth/session" -H 'content-type: application/json' -d "{\"email\":\"ci@example.org\",\"code\":\"$code\"}" | grep -i '^set-cookie:' | sed -E 's/^[^:]+: ([^;]+);.*/\1/' | tr -d '\r')
+          test -n "$cookie"
+          curl --fail --silent --show-error "$api/family" -H "Cookie: $cookie" | grep '"preparations":\[\]'
+          # Deleting the family takes the account with it.
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' -X DELETE "$api/family" -H "Cookie: $cookie")" = 204
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$api/family" -H "Cookie: $cookie")" = 401
       - if: failure()
         run: docker compose logs --no-color
       - if: always()

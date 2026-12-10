@@ -1,7 +1,7 @@
 # The whole system on one machine: database, API, and the app behind nginx.
 #   cp .env.example .env   (and set a real password)
 #   docker compose up --build --wait
-#   open http://localhost:8080
+#   open http://localhost:8080   (sign-in codes arrive at http://localhost:8025)
 
 services:
   db:
@@ -24,9 +24,22 @@ services:
       target: api
     environment:
       DATABASE_URL: postgres://small_bridges:${POSTGRES_PASSWORD}@db:5432/small_bridges
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      SMTP_URL: ${SMTP_URL:-smtp://mail:1025}
+      MAIL_FROM: ${MAIL_FROM:-gefyres@localhost}
+      INSECURE_COOKIES: ${INSECURE_COOKIES:-0}
     depends_on:
       db:
         condition: service_healthy
+      mail:
+        condition: service_started
+
+  # Catches the mail the API sends, so sign-in codes can be read on this machine
+  # at http://localhost:8025. Nothing leaves it. A real server sets SMTP_URL to its mail service instead.
+  mail:
+    image: axllent/mailpit:v1.34
+    ports:
+      - '127.0.0.1:${MAIL_PORT:-8025}:8025'
 
   web:
     build:
