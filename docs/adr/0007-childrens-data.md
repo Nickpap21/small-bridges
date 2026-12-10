@@ -24,7 +24,7 @@ Not stored: surname, date of birth, diagnosis, school name, photos of the child,
 
 **Rules.**
 
-- The child has no account. A tablet is paired by a short code shown on the parent's phone and holds a revocable device token.
+- The child has no account. A tablet is paired by a short code shown on the parent's phone and holds a revocable device token. *(Changed by ADR 0015, decision 7: the tablet shows the code and the signed-in guardian types it.)*
 - All personal data is hosted in the EU. Backups too.
 - The running app makes no request to any third-party origin: fonts and all assets are self-hosted, there is no analytics, no error reporting to an outside service, no CDN scripts. An end-to-end test fails on any cross-origin request.
 - Operational logs contain ids, never names, notes or interest text.

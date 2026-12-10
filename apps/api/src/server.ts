@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { serve } from '@hono/node-server';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
@@ -17,7 +18,8 @@ function refuse(why: string): never {
 const production = process.env.NODE_ENV === 'production';
 const port = Number(process.env.PORT ?? 8787);
 const databaseUrl = process.env.DATABASE_URL ?? refuse('DATABASE_URL is not set');
-const secretKey = process.env.SECRET_KEY ?? '';
+// On a developer's machine a key is made for this run; everyone is signed out when the server restarts. A real server must be given one.
+const secretKey = process.env.SECRET_KEY ?? (production ? '' : randomBytes(SECRET_KEY_LENGTH).toString('base64url'));
 if (secretKey.length < SECRET_KEY_LENGTH) refuse(`SECRET_KEY must be at least ${SECRET_KEY_LENGTH} characters`);
 
 function chooseMailer(): Mailer {
