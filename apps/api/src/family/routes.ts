@@ -46,6 +46,8 @@ import { familyStore, type SignedIn, type StoredDevice } from './store';
 export interface PicturesDeps {
   /** The generator on the owner's key, or null when the owner has set none up. */
   owner: Generator | null;
+  /** Whose model that is, by name, so that a guardian can be told where their words go. Null with no generator. */
+  service: string | null;
   /** A generator on a family's own key. */
   withKey(provider: KeyProvider, key: string): Generator;
   /** The providers a family may bring a key for. */
@@ -286,7 +288,8 @@ export function familyRoutes({ db, mailer, secrets, library, now, secureCookies,
   app.get('/family/ai', guardian, async (c) => {
     const { familyId } = c.var.who;
     const own = await ownKey(familyId);
-    const shown = { ownKey: own && { provider: own.provider, ending: own.ending }, providers: pictures.providers };
+    // Who would be asked: the family's own provider if it brought a key, otherwise the owner's.
+    const shown = { ownKey: own && { provider: own.provider, ending: own.ending }, providers: pictures.providers, service: own ? own.provider : pictures.service };
     // With its own key a family has no allowance to count; with no key anywhere there is nothing to allow.
     if (own || !pictures.owner) return c.json({ ready: own !== null, ...shown, cap: null, left: null, nextAt: null });
     const at = now();

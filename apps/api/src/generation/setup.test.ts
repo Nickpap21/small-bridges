@@ -8,6 +8,7 @@ describe('how a server is set up to make pictures', () => {
   it('makes none on the owner’s account until a provider is named, and still takes a family’s key', () => {
     const pictures = picturesFrom({}, vault);
     expect(pictures.owner).toBeNull();
+    expect(pictures.service).toBeNull();
     expect(pictures.providers).toEqual(['anthropic', 'openai', 'google']);
     expect(pictures.dailyCap).toBe(20);
     expect(pictures.dailyCeiling).toBe(DAILY_CEILING);
@@ -15,6 +16,7 @@ describe('how a server is set up to make pictures', () => {
 
   it.each(['anthropic', 'openai', 'google'])('needs a key for %s', (provider) => {
     expect(() => picturesFrom({ AI_PROVIDER: provider }, vault)).toThrow('AI_API_KEY is not set');
+    expect(picturesFrom({ AI_PROVIDER: provider, AI_API_KEY: 'k' }, vault)).toMatchObject({ service: provider });
     expect(picturesFrom({ AI_PROVIDER: provider, AI_API_KEY: 'k' }, vault).owner).not.toBeNull();
   });
 

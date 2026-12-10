@@ -62,6 +62,7 @@ export function picturesFrom(settings: PictureSettings, vault: Vault): PicturesD
   const ownerModel = settings.AI_MODEL?.trim() ?? '';
   return {
     owner: ownerGenerator(settings),
+    service: ownerProvider || null,
     // A family's key is used with the provider's own address, and with the owner's choice of model only where it is the same provider.
     withKey: (provider, key) => aiSdkGenerator(providerModel({ provider, apiKey: key, model: provider === ownerProvider ? ownerModel : '' })),
     providers: ownKeyProviders(settings.AI_OWN_KEYS),

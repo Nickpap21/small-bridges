@@ -31,7 +31,7 @@ export async function testServer(pictures: Partial<PicturesDeps> = {}) {
       library: loadLibrary(CONTENT),
       now: () => clock.now,
       secureCookies: true,
-      pictures: { owner: fake, withKey: () => fake, providers: ['anthropic', 'openai', 'google'], vault: createVault(key), dailyCap: 20, dailyCeiling: 500, ...pictures },
+      pictures: { owner: fake, service: 'fake', withKey: () => fake, providers: ['anthropic', 'openai', 'google'], vault: createVault(key), dailyCap: 20, dailyCeiling: 500, ...pictures },
     },
   });
 

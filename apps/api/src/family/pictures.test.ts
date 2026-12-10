@@ -221,7 +221,7 @@ describe('when the provider gives nothing', () => {
       owner.next.push({ ok: false, why });
       await ask(visitor);
     }
-    expect((await json(await visitor.get('/family/ai'))).left).toBe(3);
+    expect(await json(await visitor.get('/family/ai'))).toMatchObject({ left: 3, service: 'fake' });
   });
 
   it('counts what the provider made, even when it could not be used', async () => {
@@ -362,7 +362,7 @@ describe('the family’s own key', () => {
     for (const path of ['/family/ai', '/family', '/family/export', '/auth/me']) {
       expect(await (await visitor.get(path)).text()).not.toContain(KEY);
     }
-    expect((await json(await visitor.get('/family/ai'))).ownKey).toEqual({ provider: 'anthropic', ending: 'wxyz' });
+    expect(await json(await visitor.get('/family/ai'))).toMatchObject({ ownKey: { provider: 'anthropic', ending: 'wxyz' }, service: 'anthropic' });
   });
 
   it('is what pictures are made with, and they do not count against the allowance', async () => {
@@ -460,7 +460,7 @@ describe('the family’s own key', () => {
 describe('what a guardian is told about pictures', () => {
   it('is whether they can be made, how many are left, and which keys a family may bring', async () => {
     const visitor = await guardian();
-    expect(await json(await visitor.get('/family/ai'))).toEqual({ ready: true, ownKey: null, providers: ['anthropic', 'openai', 'google'], cap: 3, left: 3, nextAt: null });
+    expect(await json(await visitor.get('/family/ai'))).toEqual({ ready: true, ownKey: null, service: 'fake', providers: ['anthropic', 'openai', 'google'], cap: 3, left: 3, nextAt: null });
   });
 
   it('needs a signed-in guardian', async () => {
